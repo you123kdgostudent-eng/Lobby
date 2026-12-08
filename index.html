@@ -939,7 +939,7 @@ async function ensureMember(){
 async function afterLogin(){
   const p=profile(user);
   $('#meAv').style.background=avBg(user.id);$('#meAv').innerHTML=avHTML(user.id,p.name,p.avatar);$('#meNm').textContent=p.name;
-  sb.rpc('is_admin').then(({data})=>{amAdmin=data===true;$('#mAdmin').hidden=!amAdmin;renderChat()});
+  sb.rpc('claim_carried_bans').then(()=>{},()=>{});sb.rpc('is_admin').then(({data})=>{amAdmin=data===true;$('#mAdmin').hidden=!amAdmin;renderChat()});
   sb.rpc('room_creation_open').then(({data,error})=>{const open=error?true:data===true;$('#createPanel').hidden=!open;
     document.querySelector('#v-setup .two').style.gridTemplateColumns=open?'':'minmax(0,1fr)';
     $('#setupLead').textContent=open?'ルームを作って招待リンクをフレンドに送るか、もらった招待コードで参加します。':'参加したいルームの招待リンクを開くか、もらった招待コードを入力してください。';
