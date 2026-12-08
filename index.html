@@ -275,9 +275,19 @@ html[data-season^=mono] .modal{background:var(--scrim)}
 .join .who{font-size:13px;color:var(--t2);font-weight:600;min-width:0}
 .join .who b{color:var(--tx)}
 .jbtn{height:38px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ac);background:transparent;color:var(--ac);font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
-.jbtn:hover{background:var(--acs)}
+.jbtn:hover{background:var(--acs,rgba(255,77,79,.08))}
 .jbtn.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.jbtn:disabled{opacity:.5;cursor:default}
+.jbtn:disabled{opacity:.6;cursor:default}
+.jlist{display:grid;gap:6px}
+.jok{font-size:13px;color:var(--t2);font-weight:600}
+.jok b{color:var(--tx)}
+.jrow{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;border-radius:12px;background:var(--acs,rgba(255,77,79,.08))}
+html .card .jrow .av,html[data-season] .card .jrow .av,.jrow .av{width:28px;height:28px;min-width:28px;border-radius:50%;font-size:12px;font-weight:800;flex:none}
+.jrow .jn{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jyes,.jno{height:32px;padding:0 14px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer;flex:none}
+.jyes{border:0;background:var(--ac);color:#fff}
+.jno{border:1px solid var(--bd);background:var(--s1,#fff);color:var(--t2)}
+.jyes:disabled,.jno:disabled{opacity:.5}
 .chat{margin-top:20px}
 .chat .ph small{color:var(--t3)}
 .msgs{max-height:340px;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:2px}
@@ -708,10 +718,19 @@ function render(){
 const nameOf=id=>{const b=list.find(x=>x.user_id===id);return b?(b.display_name||'フレンド'):'フレンド'};
 function joinHTML(b,mine){
   const rs=reqs.filter(r=>r.host_id===b.user_id).sort((a,c)=>ms(a.created_at)-ms(c.created_at));
-  const names=rs.map(r=>esc(nameOf(r.requester_id)));
-  if(mine)return `<div class="join"><span class="who">${rs.length?`🙋 <b>${names.join('・')}</b> が乗りたいって！`:'まだ「乗りたい」はありません'}</span></div>`;
-  const did=user&&rs.some(r=>r.requester_id===user.id);
-  return `<div class="join"><span class="who">${rs.length?`<b>${rs.length}人</b>が乗りたい`:''}</span><button class="jbtn${did?' on':''}" type="button" ${did?`data-unjoin="${esc(b.user_id)}"`:`data-join="${esc(b.user_id)}"`}>${did?'乗りたい済み ✓':'🙋 乗りたい！'}</button></div>`;
+  const st=r=>r.status||'pending';
+  const live=rs.filter(r=>st(r)==='pending'||st(r)==='ok');
+  if(mine){
+    const ok=rs.filter(r=>st(r)==='ok'),pend=rs.filter(r=>st(r)==='pending');
+    if(!ok.length&&!pend.length)return `<div class="join"><span class="who">まだ「乗りたい」はありません</span></div>`;
+    return `<div class="jlist">${ok.length?`<div class="jok">✅ <b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とパーティ</div>`:''}${pend.map(r=>{const id=esc(r.requester_id),nm=esc(nameOf(r.requester_id));return `<div class="jrow"><span class="av" style="background:${avBg(r.requester_id)}">${avHTML(r.requester_id,nameOf(r.requester_id),(list.find(x=>x.user_id===r.requester_id)||{}).avatar_url)}</span><span class="jn">🙋 <b>${nm}</b> が乗りたい</span><button class="jno" type="button" data-decide="${id}" data-ok="0">ごめん</button><button class="jyes" type="button" data-decide="${id}" data-ok="1">OK</button></div>`}).join('')}</div>`;
+  }
+  const my=user&&rs.find(r=>r.requester_id===user.id);
+  const btn=!my?`<button class="jbtn" type="button" data-join="${esc(b.user_id)}">🙋 乗りたい！</button>`
+    :st(my)==='ok'?`<button class="jbtn on" type="button" disabled>✅ OKもらった！</button>`
+    :st(my)==='no'?`<button class="jbtn" type="button" disabled>今回は見送り</button>`
+    :`<button class="jbtn on" type="button" data-unjoin="${esc(b.user_id)}" title="押すと取り消せます">返事待ち…</button>`;
+  return `<div class="join"><span class="who">${live.length?`<b>${live.length}人</b>が乗りたい`:''}</span>${btn}</div>`;
 }
 async function fetchReqs(){
   if(!sb||!room)return;
@@ -719,16 +738,21 @@ async function fetchReqs(){
   if(error){console.error('join_requests',error);return}
   reqs=data||[];notifyReqs();render();
 }
+function pcNote(title,body,tag){if(pushOn()&&document.hidden){try{const n=new Notification(title,{body,tag});n.onclick=()=>{window.focus();n.close()}}catch(e){}}}
 function notifyReqs(){
-  const keys=new Set(reqs.map(r=>r.host_id+':'+r.requester_id));
+  const now=new Map(reqs.map(r=>[r.host_id+':'+r.requester_id,r.status||'pending']));
   if(prevReqKeys&&user){
     for(const r of reqs){
-      if(r.host_id!==user.id||prevReqKeys.has(r.host_id+':'+r.requester_id))continue;
-      const nm=nameOf(r.requester_id);toast(`🙋 ${nm} が乗りたいって！`);
-      if(pushOn()&&document.hidden){try{const n=new Notification(`${nm} が乗りたいって！`,{body:'あなたの募集に「乗りたい」が来ました',tag:'lobby-join-'+r.requester_id});n.onclick=()=>{window.focus();n.close()}}catch(e){}}
+      const k=r.host_id+':'+r.requester_id,cur=r.status||'pending',was=prevReqKeys.get(k);
+      if(was===cur)continue;
+      if(r.host_id===user.id&&cur==='pending'&&!was){const nm=nameOf(r.requester_id);toast(`🙋 ${nm} が乗りたいって！`);pcNote(`${nm} が乗りたいって！`,'あなたの募集に「乗りたい」が来ました','lobby-join-'+r.requester_id)}
+      if(r.requester_id===user.id&&was){const nm=nameOf(r.host_id);
+        if(cur==='ok'){toast(`✅ ${nm} がOKしてくれた！`);pcNote(`${nm} がOKしてくれた！`,'ゲームで合流しよう','lobby-ok-'+r.host_id)}
+        else if(cur==='no')toast(`${nm} の募集は今回は見送りになりました`);
+        else if(cur==='closed')toast(`${nm} の募集は締め切られました`);}
     }
   }
-  prevReqKeys=keys;
+  prevReqKeys=now;
 }
 /* ---------- ルームチャット ---------- */
 const hm=t=>{const d=new Date(t);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
@@ -802,6 +826,7 @@ function subscribe(){
   live='connecting';
   chan=sb.channel('room-'+room.id).on('postgres_changes',{event:'*',schema:'public',table:'statuses',filter:'room_id=eq.'+room.id},()=>fetchList())
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'join_requests',filter:'room_id=eq.'+room.id},()=>fetchReqs())
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'join_requests',filter:'room_id=eq.'+room.id},()=>fetchReqs())
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'join_requests'},()=>fetchReqs())
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'room_messages',filter:'room_id=eq.'+room.id},()=>fetchMsgs())
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'room_messages'},()=>fetchMsgs())
@@ -931,8 +956,18 @@ document.addEventListener('click',async e=>{
     jn.disabled=true;const {data,error}=await sb.rpc('request_join',{target:room.id,host:jn.dataset.join});
     if(error){jn.disabled=false;toast(/not recruiting/.test(error.message||'')?'この募集はもう終わっています':'送れませんでした：'+(error.message||''));return}
     toast(data?`${nameOf(jn.dataset.join)} に「乗りたい」を送りました`:'もう送っています');fetchReqs();return}
+  const dc=e.target.closest('[data-decide]');
+  if(dc){const ok=dc.dataset.ok==='1',rid=dc.dataset.decide,nm=nameOf(rid);
+    for(const x of document.querySelectorAll(`[data-decide="${CSS.escape(rid)}"]`))x.disabled=true;
+    const {data,error}=await sb.rpc('decide_join',{target:room.id,requester:rid,accept:ok});
+    if(error){toast(/not recruiting/.test(error.message||'')?'もう募集が終わっています':/no such/.test(error.message||'')?'この人は取り消したか、もう返事済みです':'返事できませんでした：'+(error.message||''));fetchReqs();return}
+    if(!ok)toast(`${nm} に「ごめん」しました`);
+    else if(data&&data.closed){me.state='playing';toast(`${nm} をOK！ 枠が埋まったので締め切りました`)}
+    else{if(data&&data.left)me.need=data.left;toast(`${nm} をOK！ あと${data?data.left:'?'}人`)}
+    renderSide();await fetchList();return}
   const uj=e.target.closest('[data-unjoin]');
-  if(uj){if(DEMO){reqs=reqs.filter(r=>!(r.host_id===uj.dataset.unjoin&&r.requester_id==='me'));render();return}
+  if(uj){if(DEMO){reqs=reqs.filter(r=>!(r.host_id===uj.dataset.unjoin&&r.requester_id==='me'));render();toast('「乗りたい」を取り消しました');return}
+    if(!window.confirm('「乗りたい」を取り消しますか？'))return;
     await sb.rpc('cancel_join',{target:room.id,host:uj.dataset.unjoin});toast('「乗りたい」を取り消しました');fetchReqs();return}
   const md=e.target.closest('[data-mdel]');
   if(md){if(!window.confirm('このメッセージを消しますか？'))return;
