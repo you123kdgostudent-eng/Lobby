@@ -256,7 +256,7 @@ create table if not exists public.room_webhooks (
 alter table public.room_webhooks enable row level security;   -- ポリシーなし＝サイトから直接は読めない
 revoke all on public.room_webhooks from anon, authenticated;
 
--- 連投防止用（同じ人の通知は10分に1回まで）
+-- 連投防止用（同じ人の通知は1分に1回まで）
 create table if not exists public.notify_log (
   room_id  uuid not null references public.rooms(id) on delete cascade,
   user_id  uuid not null references auth.users(id) on delete cascade,
@@ -319,8 +319,8 @@ begin
   select w.url, w.site_url into hook, site from public.room_webhooks w where w.room_id = new.room_id;
   if hook is null then return null; end if;
 
-  -- 同じ人は10分に1回まで
-  if exists (select 1 from public.notify_log l where l.room_id = new.room_id and l.user_id = new.user_id and l.last_at > now() - interval '10 minutes') then
+  -- 同じ人は1分に1回まで
+  if exists (select 1 from public.notify_log l where l.room_id = new.room_id and l.user_id = new.user_id and l.last_at > now() - interval '1 minute') then
     return null;
   end if;
   insert into public.notify_log (room_id, user_id, last_at) values (new.room_id, new.user_id, now())
