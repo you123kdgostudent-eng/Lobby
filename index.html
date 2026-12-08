@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head><meta charset="utf-8">
+<script>/* 季節テーマ：ここを書き換えると変わる（match / mono-winter / monodark / mono / sitcom / winter / spring / summer / autumn / なしは ""） */document.documentElement.dataset.season="match"</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobby — ゲーム募集ボード</title>
 <meta name="description" content="フレンドの募集状況がリアルタイムでわかる、ゲームの募集ボード（VALORANT・Apex・OWなど）">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='6' fill='%23ff4d4f'/%3E%3Cpath d='M7 7l5 10 5-10' fill='none' stroke='%230a0c10' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='6' fill='%23ff4d4f'/%3E%3Ctext x='12' y='17.2' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='15' fill='%230a0c10'%3ES%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Mochiy+Pop+One&family=Pacifico&family=VT323&family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 
 /* VOICE: 静かで正確なプロダクトUI。装飾ではなく余白と階層で見せる
@@ -12,7 +13,7 @@
    PICTURE: 各フレンドのカードに並ぶ5つのパーティ枠と残り時間のバー
    COLOUR and TYPE: 墨色の面と細い罫線、アクセントは募集中のレッドだけ。Inter + Noto Sans JP
    LAYOUT: 左に自分のステータス（固定）、右にロビー一覧。900px未満で縦積み */
-:root{color-scheme:dark;--bg:#0a0c10;--s1:#111419;--s2:#171b22;--s3:#1e232c;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.12);--tx:#eceef1;--t2:#9aa2ae;--t3:#6b7380;--ac:#ff4d4f;--ok:#34d399;--busy:#f5b544;--off:#4b5260}
+:root{--av0:#7aa2c7;--av1:#d98c8c;--av2:#8fbf9a;--av3:#d9b26f;color-scheme:dark;--bg:#0a0c10;--s1:#111419;--s2:#171b22;--s3:#1e232c;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.12);--tx:#eceef1;--t2:#9aa2ae;--t3:#6b7380;--ac:#ff4d4f;--ok:#34d399;--busy:#f5b544;--off:#4b5260}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.6 Inter,"Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -23,7 +24,7 @@ button,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
-.top{position:sticky;top:0;z-index:5;background:rgba(10,12,16,.8);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--bd)}
+.top{position:sticky;top:0;z-index:5;background:var(--hdr,rgba(10,12,16,.8));backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--bd)}
 .top .in{max-width:1240px;margin:0 auto;height:60px;padding:0 max(3vw,16px);display:flex;align-items:center;justify-content:space-between;gap:16px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
 .logo svg{width:24px;height:24px}
@@ -84,7 +85,7 @@ button,input{font:inherit;color:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--bd2)}
-.card.lfg{border-color:rgba(255,77,79,.35);background:linear-gradient(180deg,rgba(255,77,79,.06),transparent 60%),var(--s1)}
+.card.lfg{border-color:var(--acb,rgba(255,77,79,.35));background:linear-gradient(180deg,var(--acs,rgba(255,77,79,.06)),transparent 60%),var(--s1)}
 .ch{display:flex;align-items:center;gap:12px}
 .av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:16px;color:#0a0c10;flex:none;position:relative}
 .av .dot{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border:2.5px solid var(--s1)}
@@ -184,11 +185,281 @@ button,input{font:inherit;color:inherit}
 .mbtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.mbtn .cta{width:auto;padding:0 18px;flex:1 1 auto}.mbtn .btn2{height:46px}
 .cfg{max-width:640px;margin:80px auto;padding:0 16px}
 .cfg code{background:var(--s2);padding:2px 6px;border-radius:6px;font-size:13px}
+
+/* ===== 季節テーマ ===== */
+html[data-season=winter]{--bg:#0a1122;--s1:rgba(18,30,54,.72);--s2:rgba(26,42,72,.78);--s3:rgba(40,60,98,.85);--bd:rgba(170,210,255,.12);--bd2:rgba(170,210,255,.24);--tx:#eef5ff;--t2:#a8b9d4;--t3:#7385a4;--ac:#ff5d7a;--acb:rgba(255,93,122,.45);--acs:rgba(255,93,122,.09);--ok:#6ee7d8;--busy:#ffd479;--off:#55657f;--hdr:rgba(10,17,34,.7);--sky:radial-gradient(1200px 560px at 10% -10%,rgba(94,234,212,.30),transparent 62%),radial-gradient(1000px 560px at 70% -14%,rgba(124,170,255,.34),transparent 62%),radial-gradient(800px 420px at 100% 10%,rgba(170,130,255,.20),transparent 66%),radial-gradient(1400px 380px at 50% 112%,rgba(220,235,255,.16),transparent 70%),linear-gradient(180deg,#0c1630 0%,#0a1122 55%,#090f1d 100%)}
+html[data-season=spring]{--bg:#150d18;--s1:rgba(40,24,44,.72);--s2:rgba(52,32,58,.78);--s3:rgba(70,44,78,.85);--bd:rgba(255,190,220,.12);--bd2:rgba(255,190,220,.24);--tx:#fff2f7;--t2:#d3b3c4;--t3:#9c7f90;--ac:#ff6f9a;--acb:rgba(255,111,154,.45);--acs:rgba(255,111,154,.09);--ok:#a5e88f;--busy:#ffd27a;--off:#66526b;--hdr:rgba(21,13,24,.7);--sky:radial-gradient(1000px 520px at 85% -10%,rgba(255,143,171,.20),transparent 62%),radial-gradient(800px 460px at 10% 0%,rgba(190,140,255,.14),transparent 62%),linear-gradient(180deg,#1e1022 0%,#150d18 60%,#120b14 100%)}
+html[data-season=summer]{--bg:#061619;--s1:rgba(10,38,44,.72);--s2:rgba(14,50,58,.78);--s3:rgba(20,68,78,.85);--bd:rgba(140,240,230,.12);--bd2:rgba(140,240,230,.24);--tx:#eafffb;--t2:#a4cfc9;--t3:#6f9995;--ac:#ff6b57;--acb:rgba(255,107,87,.45);--acs:rgba(255,107,87,.09);--ok:#5eead4;--busy:#ffe066;--off:#4b6664;--hdr:rgba(6,22,25,.7);--sky:radial-gradient(1000px 520px at 80% -10%,rgba(255,170,90,.16),transparent 60%),radial-gradient(900px 520px at 10% -5%,rgba(45,212,191,.18),transparent 62%),linear-gradient(180deg,#08232a 0%,#061619 60%,#05121a 100%)}
+html[data-season=autumn]{--bg:#140e0a;--s1:rgba(42,28,18,.74);--s2:rgba(54,36,24,.8);--s3:rgba(72,48,30,.86);--bd:rgba(255,200,140,.12);--bd2:rgba(255,200,140,.24);--tx:#fff6ec;--t2:#d4bba0;--t3:#9c8266;--ac:#ff5a3c;--acb:rgba(255,90,60,.45);--acs:rgba(255,90,60,.09);--ok:#a3d977;--busy:#ffbf47;--off:#66574a;--hdr:rgba(20,14,10,.7);--sky:radial-gradient(1000px 520px at 15% -10%,rgba(255,140,60,.18),transparent 62%),radial-gradient(900px 480px at 90% 0%,rgba(200,60,40,.16),transparent 62%),linear-gradient(180deg,#1d130c 0%,#140e0a 60%,#100b08 100%)}
+/* ===== 白黒（モノクロ＋赤1色）：見やすさ優先 ===== */
+html[data-season=mono]{color-scheme:light;--bg:#f6f6f4;--s1:#ffffff;--s2:#f3f3f1;--s3:#e8e8e5;--bd:#d9d9d6;--bd2:#111111;--tx:#111111;--t2:#3f3f3f;--t3:#666666;--ac:#e5322b;--acb:#111111;--acs:rgba(229,50,43,.06);--ok:#111111;--busy:#8c8c8c;--off:#c4c4c4;--hdr:rgba(255,255,255,.95);--paper:#ffffff;--onink:#ffffff;--cardline:#111111;--shadow:#111111;--scrim:rgba(255,255,255,.75);--focus:rgba(17,17,17,.08)}
+html[data-season=monodark]{color-scheme:dark;--bg:#0e0e0e;--s1:#181818;--s2:#202020;--s3:#2e2e2e;--bd:#343434;--bd2:#f2f2f2;--tx:#f2f2f2;--t2:#cfcfcf;--t3:#a0a0a0;--ac:#ff453a;--acb:#f2f2f2;--acs:rgba(255,69,58,.08);--ok:#f2f2f2;--busy:#8c8c8c;--off:#4a4a4a;--hdr:rgba(14,14,14,.94);--paper:#181818;--onink:#0e0e0e;--cardline:#e6e6e6;--shadow:#3a3a3a;--scrim:rgba(0,0,0,.72);--focus:rgba(255,255,255,.14)}
+html[data-season^=mono] body{background:var(--bg);color:var(--tx);font-size:16px}
+html[data-season^=mono] .top{background:var(--hdr);border-bottom:2px solid var(--tx)}
+html[data-season^=mono] .logo{font-weight:900;font-size:20px;letter-spacing:-.02em}
+html[data-season^=mono] .logo svg rect{fill:var(--tx)}html[data-season^=mono] .logo svg text{fill:var(--onink)}
+html[data-season^=mono] .logo span{color:var(--t2);border-left:1.5px solid var(--bd)}
+html[data-season^=mono] h1,html[data-season^=mono] .stat .v{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400;letter-spacing:.01em}
+html[data-season^=mono] .head p{color:var(--t2);font-size:15px}
+html[data-season^=mono] .nm{font-weight:800;font-size:17px}
+html[data-season^=mono] .st{color:var(--t2);font-size:14px;font-weight:600}
+html[data-season^=mono] .when{color:var(--t3);font-size:13px}
+html[data-season^=mono] .lbl{color:var(--t2);font-size:13px;font-weight:700}
+html[data-season^=mono] .hint,html[data-season^=mono] .sample{color:var(--t3);font-size:13px}
+html[data-season^=mono] .panel,html[data-season^=mono] .stats{background:var(--paper);border:1.5px solid var(--cardline);border-radius:14px;box-shadow:none}
+html[data-season^=mono] .card{background:var(--paper);border:1.5px solid var(--cardline);border-radius:14px;box-shadow:4px 4px 0 var(--shadow);padding:20px;gap:14px;transition:transform .12s,box-shadow .12s}
+html[data-season^=mono] .card:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--shadow)}
+html[data-season^=mono] .card.lfg{background:var(--paper);border:2px solid var(--ac);box-shadow:4px 4px 0 var(--ac)}
+html[data-season^=mono] .card.lfg:hover{box-shadow:5px 5px 0 var(--ac)}
+html[data-season^=mono] .grid{gap:18px}
+html[data-season^=mono] .ph{border-bottom:1.5px solid var(--bd);background:var(--paper);border-radius:14px 14px 0 0}
+html[data-season^=mono] .ph h2{color:var(--tx);font-weight:800;font-size:15px}
+html[data-season^=mono] .ph small{color:var(--t3)}
+html[data-season^=mono] .prev{background:var(--s2);border-top:1.5px solid var(--bd);border-radius:0 0 14px 14px}
+html[data-season^=mono] .stat{border-left:1.5px solid var(--bd)}
+html[data-season^=mono] .stat:first-child{border-left:0}
+html[data-season^=mono] .stat:first-child .v{color:var(--ac)}
+html[data-season^=mono] .stat .v{font-size:36px}
+html[data-season^=mono] .stat .k{color:var(--t2);font-weight:700;font-size:14px}
+html[data-season^=mono] .seg{background:var(--s2);border:1.5px solid var(--bd);border-radius:10px}
+html[data-season^=mono] .seg button{color:var(--t2);font-weight:700;font-size:14px}
+html[data-season^=mono] .seg button[aria-pressed=true]{background:var(--tx);color:var(--onink);box-shadow:none}
+html[data-season^=mono] .sts button{background:var(--paper);border:1.5px solid var(--bd);border-radius:10px;font-weight:800;font-size:15px;box-shadow:none}
+html[data-season^=mono] .sts button:hover{border-color:var(--tx)}
+html[data-season^=mono] .sts button[aria-pressed=true]{background:var(--tx);border-color:var(--tx);color:var(--onink)}
+html[data-season^=mono] .sts button[aria-pressed=true] .dot{box-shadow:0 0 0 2px var(--onink)}
+html[data-season^=mono] .dot{width:10px;height:10px;box-shadow:none}
+html[data-season^=mono] .dot[style*="var(--off)"]{box-shadow:inset 0 0 0 1.5px #9a9a9a}
+html[data-season^=mono] .inp,html[data-season^=mono] .rsel{background:var(--paper);border:1.5px solid var(--bd);border-radius:10px;color:var(--tx)}
+html[data-season^=mono] .inp:hover{border-color:#9a9a9a}
+html[data-season^=mono] .inp:focus{border-color:var(--tx);box-shadow:0 0 0 3px var(--focus)}
+html[data-season^=mono] .inp::placeholder{color:#9a9a9a}
+html[data-season^=mono] .cta{background:var(--tx);color:var(--onink);border:0;border-radius:10px;box-shadow:3px 3px 0 var(--ac);font-weight:800;font-size:16px}
+html[data-season^=mono] .cta:hover{opacity:1;transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ac)}
+html[data-season^=mono] .cta:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ac)}
+html[data-season^=mono] .btn2,html[data-season^=mono] .cp,html[data-season^=mono] .step button,html[data-season^=mono] .sm{background:var(--paper);border:1.5px solid var(--bd);color:var(--tx);box-shadow:none;font-weight:700}
+html[data-season^=mono] .btn2:hover,html[data-season^=mono] .cp:hover,html[data-season^=mono] .step button:hover{border-color:var(--tx)}
+html[data-season^=mono] .tag{background:var(--s2);border:0;color:var(--tx);font-weight:700;font-size:13px;padding:4px 10px}
+html[data-season^=mono] .gtag{background:var(--tx);color:var(--onink)}
+html[data-season^=mono] .com{font-size:16px;color:var(--tx)}
+html[data-season^=mono] .party .slots i{border:1.5px solid var(--tx);border-radius:6px;background:var(--paper)}
+html[data-season^=mono] .party .slots i.f{background:var(--tx)}
+html[data-season^=mono] .party .slots i.o{border:2px dashed var(--ac);background:var(--paper)}
+html[data-season^=mono] .party span{color:var(--t2);font-size:14px;font-weight:600}
+html[data-season^=mono] .party b{color:var(--ac);font-size:18px}
+html[data-season^=mono] .slots i{border:1.5px solid var(--tx);background:var(--paper)}html[data-season^=mono] .slots i.f{background:var(--tx)}
+html[data-season^=mono] .ttl .tr{background:var(--s3);border:0;height:6px;border-radius:3px}
+html[data-season^=mono] .ttl .tr i{background:var(--tx)}
+html[data-season^=mono] .ttl small{color:var(--t2);font-size:13px;font-weight:600}
+html[data-season^=mono] .cf{border-color:var(--s3)}
+html[data-season^=mono] .orow{border-color:var(--bd);color:var(--t2)}
+html[data-season^=mono] .offl h3{color:var(--t2)}
+html[data-season=mono] .av,html[data-season=monodark] .av{background:var(--paper)!important}
+html[data-season^=mono] .av{border:1.5px solid var(--tx);color:var(--tx)}
+html[data-season^=mono] .av .dot{width:12px;height:12px;border:2.5px solid var(--paper);box-shadow:none}
+html[data-season^=mono] .orow .av{filter:none;opacity:.55}
+html[data-season^=mono] .empty{border:1.5px dashed #9a9a9a;background:var(--paper);color:var(--t2)}
+html[data-season^=mono] .menu{background:var(--paper);border:1.5px solid var(--cardline);box-shadow:4px 4px 0 var(--shadow)}
+html[data-season^=mono] .menu button:hover{background:var(--s2)}
+html[data-season^=mono] .toast{background:var(--tx);color:var(--onink);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+html[data-season^=mono] .live{color:var(--t2)}
+html[data-season^=mono] .live i{background:var(--ac);box-shadow:none;animation:none}
+html[data-season^=mono] .kick{border-color:var(--bd);color:var(--t3);opacity:1}
+html[data-season^=mono] .stage::before{display:none}
+html[data-season^=mono] .land h1 span{color:var(--ac)}
+html[data-season^=mono] .login{background:var(--tx);color:var(--onink);border-radius:10px;box-shadow:3px 3px 0 var(--ac)}
+html[data-season^=mono] .login svg{stroke:var(--onink)}
+html[data-season^=mono] .modal{background:var(--scrim)}
+/* ===== マッチングアプリ風 ===== */
+html[data-season=match]{color-scheme:light;--bg:#f4f4f7;--s1:#ffffff;--s2:#f4f4f7;--s3:#ebebf0;--bd:#e6e6ec;--bd2:#d5d5de;--tx:#22222a;--t2:#5a5a66;--t3:#8c8c98;--ac:#ff5a76;--acb:#ff5a76;--acs:rgba(255,90,118,.06);--ok:#22c3a6;--busy:#ffad33;--off:#c5c5cf;--hdr:rgba(255,255,255,.92);--av0:#ffb3c1;--av1:#9fd8cf;--av2:#b9b5f5;--av3:#ffd29a}
+html[data-season=match] body{background:var(--bg);font-family:"M PLUS Rounded 1c","Noto Sans JP",system-ui,sans-serif;font-weight:500}
+html[data-season=match] .top{background:var(--hdr);border-bottom:1px solid var(--bd)}
+html[data-season=match] .logo{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:22px;color:var(--ac);letter-spacing:-.01em}
+html[data-season=match] .logo svg rect{fill:var(--ac);rx:8}
+html[data-season=match] .logo svg text{fill:#fff}
+html[data-season=match] .logo span{color:var(--t3);border-left-color:var(--bd)}
+html[data-season=match] h1,html[data-season=match] .nm,html[data-season=match] .stat .v{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800}
+html[data-season=match] .head h1{font-size:clamp(24px,2.8vw,32px)}
+html[data-season=match] .panel{background:#fff;border:0;border-radius:24px;box-shadow:0 6px 24px rgba(34,34,42,.06)}
+html[data-season=match] .ph{border-bottom:1px solid var(--bd)}
+html[data-season=match] .ph h2{font-weight:800}
+html[data-season=match] .prev{background:var(--s2);border-top:1px solid var(--bd);border-radius:0 0 24px 24px}
+html[data-season=match] .stats{background:transparent;border:0;gap:12px}
+html[data-season=match] .stat{background:#fff;border:0;border-radius:18px;box-shadow:0 4px 16px rgba(34,34,42,.05)}
+html[data-season=match] .stat .v{font-size:32px}
+html[data-season=match] .stat:first-child .v{color:var(--ac)}
+html[data-season=match] .seg{background:#fff;border:1px solid var(--bd);border-radius:999px;padding:4px}
+html[data-season=match] .seg button{border-radius:999px;color:var(--t2);font-weight:700}
+html[data-season=match] .seg button[aria-pressed=true]{background:var(--ac);color:#fff;box-shadow:0 4px 10px rgba(255,90,118,.3)}
+html[data-season=match] .sts button{background:#fff;border:1.5px solid var(--bd);border-radius:999px;font-weight:800}
+html[data-season=match] .sts button[aria-pressed=true]{border-color:var(--ac);background:rgba(255,90,118,.08);color:var(--ac)}
+html[data-season=match] .inp,html[data-season=match] .rsel{background:var(--s2);border:1px solid transparent;border-radius:14px}
+html[data-season=match] .inp:focus{background:#fff;border-color:var(--ac)}
+html[data-season=match] .step button{border-radius:50%;background:#fff;border:1px solid var(--bd)}
+html[data-season=match] .slots i{border-radius:50%;border:0;background:var(--s3)}html[data-season=match] .slots i.f{background:var(--ac)}
+html[data-season=match] .cta{background:var(--ac);color:#fff;border-radius:999px;height:52px;font-weight:800;font-size:16px;box-shadow:0 8px 20px rgba(255,90,118,.35)}
+html[data-season=match] .cta:hover{opacity:.92}
+html[data-season=match] .btn2,html[data-season=match] .sm{border-radius:999px;background:#fff;border:1px solid var(--bd)}
+html[data-season=match] .login{border-radius:999px}
+/* プロフィールカード */
+html[data-season=match] .grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+html[data-season=match] .card{position:relative;background:#fff;border:0;border-radius:24px;padding:12px 12px 16px;gap:12px;box-shadow:0 8px 28px rgba(34,34,42,.08);transition:transform .15s,box-shadow .15s}
+html[data-season=match] .card:hover{transform:translateY(-3px);box-shadow:0 14px 36px rgba(34,34,42,.12)}
+html[data-season=match] .card.lfg{background:#fff;border:0;box-shadow:0 8px 28px rgba(255,90,118,.16),0 0 0 2px var(--ac)}
+html[data-season=match] .ch{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+html[data-season=match] .card .av{width:100%;height:auto;aspect-ratio:4/3;border-radius:18px;font-size:72px;font-weight:800;color:#fff;border:0}
+html[data-season=match] .card .av img{border-radius:18px}
+html[data-season=match] .card .av .dot{width:16px;height:16px;right:12px;bottom:12px;border:3px solid #fff}
+html[data-season=match] .card .ch>div:nth-child(2){padding:0 6px}
+html[data-season=match] .card .nm{font-size:20px}
+html[data-season=match] .card .nm em{font-size:12px;color:var(--ac);background:rgba(255,90,118,.1);padding:2px 8px;border-radius:999px;margin-left:6px;font-style:normal}
+html[data-season=match] .card .st{font-weight:700;font-size:13px}
+html[data-season=match] .card .when{position:absolute;top:22px;left:22px;background:rgba(255,255,255,.92);color:var(--tx);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+html[data-season=match] .card .when .kick{background:transparent;border:0;color:var(--t3);height:auto;padding:0 0 0 6px}
+html[data-season=match] .card .party,html[data-season=match] .card .meta,html[data-season=match] .card .com,html[data-season=match] .card .cf{padding:0 6px}
+html[data-season=match] .party .slots i{width:18px;height:18px;border-radius:50%;border:0;background:var(--s3)}
+html[data-season=match] .party .slots i.f{background:var(--ac)}
+html[data-season=match] .party .slots i.o{background:#fff;border:2px dashed var(--ac)}
+html[data-season=match] .party b{color:var(--ac)}
+html[data-season=match] .tag{background:var(--s2);border:0;border-radius:999px;color:var(--t2);font-weight:700;padding:5px 12px}
+html[data-season=match] .gtag{background:rgba(255,90,118,.1);color:var(--ac)}
+html[data-season=match] .com{background:var(--s2);border-radius:4px 16px 16px 16px;padding:10px 14px!important;margin:0 6px;font-size:14px}
+html[data-season=match] .cf{flex-direction:column;align-items:stretch;border-top:0;padding-top:0;gap:10px}
+html[data-season=match] .ttl .tr{background:var(--s3);height:4px;border-radius:999px}
+html[data-season=match] .ttl .tr i{background:var(--ac);border-radius:999px}
+html[data-season=match] .ttl small{font-weight:700}
+html[data-season=match] .cp{max-width:none;justify-content:center;height:44px;border-radius:999px;background:var(--tx);color:#fff;border:0;font-weight:800;font-size:14px}
+html[data-season=match] .card.lfg .cp{background:var(--ac);box-shadow:0 6px 16px rgba(255,90,118,.3)}
+html[data-season=match] .cp:hover{opacity:.9}
+html[data-season=match] .orow .av{border-radius:50%}
+html[data-season=match] .empty{border:2px dashed var(--bd2);border-radius:24px;background:#fff}
+html[data-season=match] .menu{border-radius:18px;border:1px solid var(--bd);box-shadow:0 16px 40px rgba(34,34,42,.14)}
+html[data-season=match] .toast{background:var(--tx);color:#fff;border-radius:999px}
+html[data-season=match] .live i{background:var(--ok)}
+html[data-season=match] .prev .card{box-shadow:0 4px 16px rgba(34,34,42,.06)}
+/* ===== 冬（北欧ニット・印刷物風） ===== */
+html[data-season=mono-winter]{color-scheme:light;--bg:#f2efe7;--s1:#fbfaf6;--s2:#ebe6da;--s3:#ddd6c6;--bd:#cfc7b5;--bd2:#1d2a26;--tx:#1d2a26;--t2:#3f4a46;--t3:#66706b;--ac:#b3263a;--acb:#1d2a26;--acs:rgba(179,38,58,.06);--ok:#2f6b4f;--busy:#c08a1e;--off:#b4ad9d;--hdr:#fbfaf6;--paper:#fbfaf6;--onink:#fbfaf6;--cardline:#1d2a26;--shadow:transparent;--scrim:rgba(242,239,231,.8);--focus:rgba(29,42,38,.10);--av0:#1f4a3a;--av1:#b3263a;--av2:#2b3f63;--av3:#c08a1e;--knit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='26' shape-rendering='crispEdges'%3E%3Crect width='100%25' height='100%25' fill='%23fbfaf6'/%3E%3Crect x='0' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='0' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='2' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='2' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='4' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='4' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='6' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='6' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='8' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='8' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='10' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='10' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='12' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='12' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='14' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='14' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='16' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='16' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='18' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='18' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='20' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='20' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='22' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='22' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='24' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='24' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='26' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='26' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='28' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='28' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='30' y='0' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='30' y='24' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='0' y='12' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='0' y='14' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='2' y='10' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='4' y='8' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='6' y='6' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='8' y='4' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='10' y='6' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='12' y='8' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='14' y='10' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='16' y='12' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='16' y='14' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='18' y='10' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='20' y='8' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='22' y='6' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='24' y='4' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='26' y='6' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='28' y='8' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='30' y='10' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='2' y='18' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='6' y='18' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='4' y='16' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='4' y='20' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='10' y='18' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='14' y='18' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='12' y='16' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='12' y='20' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='18' y='18' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='22' y='18' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='20' y='16' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='20' y='20' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='26' y='18' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='30' y='18' width='2' height='2' fill='%23b3263a'/%3E%3Crect x='28' y='16' width='2' height='2' fill='%231f4a3a'/%3E%3Crect x='28' y='20' width='2' height='2' fill='%231f4a3a'/%3E%3C/svg%3E")}
+html[data-season=mono-winter] .top{border-bottom:0;box-shadow:none;margin-bottom:26px}
+html[data-season=mono-winter] .top::after{content:"";position:absolute;left:0;right:0;bottom:-26px;height:26px;background:var(--knit) 0 0/32px 26px repeat-x}
+html[data-season=mono-winter] .logo,html[data-season=mono-winter] h1,html[data-season=mono-winter] .stat .v,html[data-season=mono-winter] .nm{font-family:"Shippori Mincho B1","Noto Serif JP",serif;font-weight:800;letter-spacing:.02em}
+html[data-season=mono-winter] .logo{font-size:22px}
+html[data-season=mono-winter] .logo svg rect{fill:#1f4a3a;rx:3}html[data-season=mono-winter] .logo svg text{fill:#fbfaf6}
+html[data-season=mono-winter] .head h1{font-size:clamp(28px,3.2vw,38px)}
+html[data-season=mono-winter] .panel,html[data-season=mono-winter] .stats{border-radius:6px}
+html[data-season=mono-winter] .card{border-radius:6px;box-shadow:none}
+html[data-season=mono-winter] .card:hover{transform:none;box-shadow:none;border-color:var(--ok)}
+html[data-season=mono-winter] .card.lfg{border:1.5px solid var(--tx);border-top:6px solid var(--ac);box-shadow:none}
+html[data-season=mono-winter] .card.lfg:hover{box-shadow:none;border-color:var(--tx);border-top-color:var(--ac)}
+html[data-season=mono-winter] .ph{border-radius:6px 6px 0 0}
+html[data-season=mono-winter] .prev{border-radius:0 0 6px 6px}
+html[data-season=mono-winter] .seg,html[data-season=mono-winter] .sts button,html[data-season=mono-winter] .inp,html[data-season=mono-winter] .btn2,html[data-season=mono-winter] .cp,html[data-season=mono-winter] .sm,html[data-season=mono-winter] .step button{border-radius:4px}
+html[data-season=mono-winter] .seg button{border-radius:3px}
+html[data-season=mono-winter] .seg button[aria-pressed=true],html[data-season=mono-winter] .sts button[aria-pressed=true]{background:#1f4a3a;border-color:#1f4a3a}
+html[data-season=mono-winter] .gtag{background:#1f4a3a}
+html[data-season=mono-winter] .tag{border-radius:3px}
+html[data-season=mono-winter] .cta{background:var(--ac);color:#fbfaf6;border-radius:4px;box-shadow:none;letter-spacing:.06em}
+html[data-season=mono-winter] .cta:hover{transform:none;box-shadow:none;background:#8f1d2e}
+html[data-season=mono-winter] .cta:active{transform:none;box-shadow:none}
+html[data-season=mono-winter] .login{background:#1f4a3a;border-radius:4px;box-shadow:none}
+html[data-season=mono-winter] .av{border:0;border-radius:4px;color:#fbfaf6;font-family:"Shippori Mincho B1",serif;font-weight:800}
+html[data-season=mono-winter] .av .dot{border-color:var(--paper);border-radius:50%}
+html[data-season=mono-winter] .orow .av{opacity:.5}
+html[data-season=mono-winter] .party .slots i{border-radius:2px}
+html[data-season=mono-winter] .party .slots i.f{background:#1f4a3a;border-color:#1f4a3a}
+html[data-season=mono-winter] .ttl .tr{border-radius:0;height:4px}
+html[data-season=mono-winter] .ttl .tr i{background:#1f4a3a}
+html[data-season=mono-winter] .stat:first-child .v{color:var(--ac)}
+html[data-season=mono-winter] .stat:nth-child(2) .v{color:#1f4a3a}
+html[data-season=mono-winter] .menu{border-radius:6px;box-shadow:0 10px 24px rgba(29,42,38,.12)}
+html[data-season=mono-winter] .toast{background:#1d2a26;border-radius:4px;box-shadow:none}
+html[data-season=mono-winter] .live i{background:var(--ok)}
+/* ===== 80年代アメリカのホームコメディ ===== */
+html[data-season=sitcom]{color-scheme:light;--bg:#fbf1dc;--s1:#fffaf0;--s2:#fff3db;--s3:#ffe6b3;--bd:#2a2140;--bd2:#2a2140;--tx:#2a2140;--t2:#5d5272;--t3:#8a7f9c;--ac:#ff4f8b;--acb:#2a2140;--acs:rgba(255,79,139,.14);--ok:#18b3a8;--busy:#ffbe0b;--off:#b3a9c2;--hdr:#fbf1dc;--pink:#ff4f8b;--teal:#18b3a8;--yel:#ffd23f;--pur:#7b4fd8;--sky:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' opacity='.38'%3E%3Cpath d='M20 40 l12 -12 l12 12 l12 -12 l12 12' stroke='%23ff4f8b'/%3E%3Cpath d='M150 30 l20 34 h-40 z' stroke='%2318b3a8'/%3E%3Cpath d='M40 170 q14 -20 28 0 t28 0' stroke='%237b4fd8'/%3E%3Cpath d='M170 150 l12 -12 l12 12 l12 -12' stroke='%23ffbe0b'/%3E%3Ccircle cx='110' cy='110' r='9' stroke='%23ff4f8b'/%3E%3Cpath d='M200 210 l22 0 M211 199 l0 22' stroke='%2318b3a8'/%3E%3C/g%3E%3Cg opacity='.35'%3E%3Ccircle cx='90' cy='60' r='4' fill='%237b4fd8'/%3E%3Ccircle cx='60' cy='120' r='3' fill='%23ffbe0b'/%3E%3Ccircle cx='210' cy='100' r='4' fill='%23ff4f8b'/%3E%3Ccircle cx='130' cy='200' r='3' fill='%237b4fd8'/%3E%3Crect x='120' y='150' width='12' height='12' fill='%23ffd23f' transform='rotate(20 126 156)'/%3E%3C/g%3E%3C/svg%3E") 0 0/240px 240px}
+html[data-season=sitcom] body{background:var(--sky),var(--bg);color:var(--tx)}
+html[data-season=sitcom] .top{background:var(--hdr);border-bottom:3px solid var(--tx);box-shadow:0 3px 0 var(--pink),0 6px 0 var(--yel),0 9px 0 var(--teal),0 12px 0 var(--pur);margin-bottom:12px}
+html[data-season=sitcom] .logo{font-family:Pacifico,cursive;font-weight:400;font-size:28px;color:var(--pink);text-shadow:2px 2px 0 var(--tx),4px 4px 0 var(--teal);letter-spacing:.5px}
+html[data-season=sitcom] .logo span{font-family:"Mochiy Pop One",sans-serif;font-size:13px;color:var(--t2);text-shadow:none;border-left:2px solid var(--tx)}
+html[data-season=sitcom] .logo svg{display:none}
+html[data-season=sitcom] h1,html[data-season=sitcom] h2,html[data-season=sitcom] .nm,html[data-season=sitcom] .stat .v{font-family:"Mochiy Pop One","Noto Sans JP",sans-serif;font-weight:400}
+html[data-season=sitcom] .head h1,html[data-season=sitcom] .land h1,html[data-season=sitcom] .setup h1{transform:skewX(-8deg);transform-origin:left;text-shadow:2px 2px 0 var(--yel),4px 4px 0 var(--pink);letter-spacing:.02em}
+html[data-season=sitcom] .land h1 span{color:var(--teal)}
+html[data-season=sitcom] .panel,html[data-season=sitcom] .card,html[data-season=sitcom] .stats{background:var(--s1);border:3px solid var(--tx);border-radius:16px;box-shadow:6px 6px 0 var(--tx)}
+html[data-season=sitcom] .ph{border-bottom:3px solid var(--tx);background:var(--yel);border-radius:13px 13px 0 0}
+html[data-season=sitcom] .ph h2{font-family:"Mochiy Pop One",sans-serif;font-weight:400;font-size:15px}
+html[data-season=sitcom] .ph small{color:var(--tx)}
+html[data-season=sitcom] .prev{background:var(--s2);border-top:3px solid var(--tx);border-radius:0 0 13px 13px}
+html[data-season=sitcom] .card{transition:transform .12s,box-shadow .12s}
+html[data-season=sitcom] .card:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--tx)}
+html[data-season=sitcom] .card.lfg{background:repeating-linear-gradient(-45deg,rgba(255,79,139,.07) 0 12px,transparent 12px 24px),var(--s1);border-color:var(--tx);box-shadow:6px 6px 0 var(--pink)}
+html[data-season=sitcom] .stat{border-left:3px solid var(--tx)}
+html[data-season=sitcom] .stat:nth-child(1){background:rgba(255,79,139,.16)}html[data-season=sitcom] .stat:nth-child(2){background:rgba(24,179,168,.16)}html[data-season=sitcom] .stat:nth-child(3){background:rgba(255,210,63,.28)}
+html[data-season=sitcom] .stat:first-child{border-radius:13px 0 0 13px;border-left:0}html[data-season=sitcom] .stat:last-child{border-radius:0 13px 13px 0}
+html[data-season=sitcom] .stat .v{font-size:34px}
+html[data-season=sitcom] .seg{background:var(--s1);border:2.5px solid var(--tx);border-radius:12px}
+html[data-season=sitcom] .seg button{color:var(--tx);font-weight:700}
+html[data-season=sitcom] .seg button[aria-pressed=true]{background:var(--tx);color:var(--yel);box-shadow:none}
+html[data-season=sitcom] .sts button{background:var(--s1);border:2.5px solid var(--tx);border-radius:12px;font-weight:700;box-shadow:3px 3px 0 var(--tx)}
+html[data-season=sitcom] .sts button[aria-pressed=true]{background:var(--yel);transform:translate(2px,2px);box-shadow:1px 1px 0 var(--tx)}
+html[data-season=sitcom] .dot{box-shadow:0 0 0 2px var(--tx)}
+html[data-season=sitcom] .inp,html[data-season=sitcom] .rsel{background:#fff;border:2.5px solid var(--tx);border-radius:10px;color:var(--tx)}
+html[data-season=sitcom] .inp:focus{border-color:var(--pink);box-shadow:3px 3px 0 var(--pink)}
+html[data-season=sitcom] .cta{background:var(--pink);color:#fff;border:3px solid var(--tx);border-radius:12px;box-shadow:4px 4px 0 var(--tx);font-family:"Mochiy Pop One",sans-serif;font-weight:400;letter-spacing:.04em}
+html[data-season=sitcom] .cta:hover{opacity:1;transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--tx)}
+html[data-season=sitcom] .cta:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--tx)}
+html[data-season=sitcom] .btn2,html[data-season=sitcom] .cp,html[data-season=sitcom] .step button,html[data-season=sitcom] .sm{background:#fff;border:2.5px solid var(--tx);color:var(--tx);box-shadow:2px 2px 0 var(--tx);font-weight:700}
+html[data-season=sitcom] .tag{background:#fff;border:2px solid var(--tx);color:var(--tx);border-radius:999px;font-weight:700}
+html[data-season=sitcom] .gtag{background:var(--teal);color:#fff}
+html[data-season=sitcom] .party .slots i{border:2.5px solid var(--tx);border-radius:6px;background:#fff}
+html[data-season=sitcom] .party .slots i.f{background:var(--teal);border-color:var(--tx)}
+html[data-season=sitcom] .party .slots i.o{border:2.5px dashed var(--pink);background:rgba(255,79,139,.1)}
+html[data-season=sitcom] .party b{color:var(--pink)}
+html[data-season=sitcom] .slots i{border:2px solid var(--tx);background:#fff}html[data-season=sitcom] .slots i.f{background:var(--teal)}
+html[data-season=sitcom] .ttl .tr{background:#fff;border:2px solid var(--tx);height:10px;border-radius:6px}
+html[data-season=sitcom] .ttl .tr i{background:repeating-linear-gradient(90deg,var(--pink) 0 8px,var(--yel) 8px 16px,var(--teal) 16px 24px)}
+html[data-season=sitcom] .cf,html[data-season=sitcom] .orow{border-color:rgba(42,33,64,.18)}
+html[data-season=sitcom] .av{border:2.5px solid var(--tx);color:var(--tx)}
+html[data-season=sitcom] .av .dot{border-color:var(--s1);box-shadow:0 0 0 2px var(--tx)}
+html[data-season=sitcom] .empty{border:3px dashed var(--tx);background:var(--s1)}
+html[data-season=sitcom] .menu{background:#fff;border:3px solid var(--tx);box-shadow:5px 5px 0 var(--tx)}
+html[data-season=sitcom] .menu button:hover{background:var(--yel)}
+html[data-season=sitcom] .toast{background:var(--tx);color:var(--yel);border:3px solid var(--tx);box-shadow:4px 4px 0 var(--pink);font-family:"Mochiy Pop One",sans-serif;font-weight:400}
+html[data-season=sitcom] .live{font-family:VT323,monospace;font-size:20px;color:var(--tx);letter-spacing:.04em}
+html[data-season=sitcom] .live i{background:var(--pink);animation:none;box-shadow:none}
+.by{font-style:normal;font-size:12px;font-weight:500;color:var(--t3);margin-left:2px;white-space:nowrap}
+html[data-season=sitcom] .by{font-family:Pacifico,cursive;font-size:15px;color:var(--teal);text-shadow:none;margin-left:4px}
+@media(max-width:560px){.by{display:none}}
+.vhs{display:none}
+html[data-season=sitcom] .vhs{display:inline-flex;align-items:center;gap:10px;font-family:VT323,monospace;font-size:22px;line-height:1;color:#fff;background:var(--tx);padding:6px 10px 5px;border-radius:6px;letter-spacing:.06em;white-space:nowrap}
+html[data-season=sitcom] .vhs b{color:var(--yel);font-weight:400}
+html[data-season=sitcom] .star{font-family:Pacifico,cursive;color:var(--pink);font-size:18px;margin-right:6px}
+html[data-season=sitcom] .sample{color:var(--t2)}
+html[data-season=sitcom] .offl h3{font-family:"Mochiy Pop One",sans-serif;font-weight:400;color:var(--tx)}
+html[data-season=sitcom] .stage::before{background:radial-gradient(closest-side,rgba(255,210,63,.35),transparent)}
+@media(max-width:700px){html[data-season=sitcom] .by{font-style:normal;font-size:12px;font-weight:500;color:var(--t3);margin-left:2px;white-space:nowrap}
+html[data-season=sitcom] .by{font-family:Pacifico,cursive;font-size:15px;color:var(--teal);text-shadow:none;margin-left:4px}
+@media(max-width:560px){.by{display:none}}
+.vhs{display:none}}
+html[data-season]:not([data-season=sitcom]):not([data-season^=mono]):not([data-season=match]) body{background:var(--sky) fixed,var(--bg)}
+html[data-season]:not([data-season=sitcom]):not([data-season^=mono]):not([data-season=match]) .panel,html[data-season]:not([data-season=sitcom]):not([data-season^=mono]):not([data-season=match]) .card,html[data-season]:not([data-season=sitcom]):not([data-season^=mono]):not([data-season=match]) .stats{-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 12px 30px rgba(0,0,0,.25)}
+html[data-season]:not([data-season=sitcom]):not([data-season^=mono]):not([data-season=match]) .cta{background:linear-gradient(180deg,#fff,var(--tx))}
+.wrap,.land,.setup,.cfg{position:relative;z-index:1}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.fx i{position:absolute;top:0;left:var(--x);width:var(--s);height:var(--s);opacity:var(--o);will-change:transform;animation:fall var(--d) linear var(--dl) infinite}
+@keyframes fall{0%{transform:translate3d(0,-8vh,0) rotate(0deg)}100%{transform:translate3d(var(--dr),108vh,0) rotate(var(--rot))}}
+@keyframes rise{0%{transform:translate3d(0,104vh,0);opacity:0}15%{opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translate3d(var(--dr),30vh,0);opacity:0}}
+html[data-season=winter] .fx i{border-radius:50%;background:radial-gradient(circle,#fff 0 45%,rgba(255,255,255,0) 72%);box-shadow:0 0 6px rgba(200,230,255,.5)}
+html[data-season=winter] .top{border-bottom-color:rgba(200,230,255,.18);box-shadow:0 1px 0 rgba(200,230,255,.06),0 8px 30px rgba(120,180,255,.06)}
+html[data-season=spring] .fx i{width:calc(var(--s) * 1.4);border-radius:80% 0 80% 0;background:linear-gradient(135deg,#ffe0ea,#ff9ab8)}
+html[data-season=autumn] .fx i{width:calc(var(--s) * 1.5);height:calc(var(--s) * 1.1);border-radius:0 85% 0 85%;background:linear-gradient(135deg,#ffc15e,#e8590c 60%,#b23a1a)}
+html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0 0 10px 3px rgba(255,236,140,.65);animation-name:rise}
+@media (prefers-reduced-motion:reduce){.fx{display:none}}
 </style></head><body>
+<div class="fx" id="fx" aria-hidden="true"></div>
 
 <header class="top"><div class="in">
-<div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#ff4d4f"/><path d="M7 7l5 10 5-10" fill="none" stroke="#0a0c10" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby<span>ゲーム募集ボード</span></div>
+<div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#ff4d4f"/><text x="12" y="17.2" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="15" fill="#0a0c10">S</text></svg>Lobby<span>ゲーム募集ボード</span><em class="by">by sunsun</em></div>
 <div class="tr8">
+<span class="vhs" id="vhs" aria-hidden="true">▶ PLAY <b id="vhsClock"></b></span>
 <a class="btn2" href="guide.html"><span>使い方</span></a>
 <div class="live" id="live" hidden><i></i><span></span></div>
 <div class="tr8" id="roomBar" hidden>
@@ -314,7 +585,7 @@ const ms=t=>t?new Date(t).getTime():0;
 const ago=t=>{const m=Math.round((Date.now()-ms(t))/6e4);return m<1?'たった今':m<60?`${m}分前`:m<1440?`${Math.floor(m/60)}時間前`:`${Math.floor(m/1440)}日前`};
 const left=t=>{const m=Math.round((ms(t)-Date.now())/6e4);return m<=0?'':m<60?`残り${m}分`:`残り${Math.floor(m/60)}時間${m%60?` ${m%60}分`:''}`};
 const hue=id=>[...String(id)].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
-const avBg=id=>{const h=hue(id);return `linear-gradient(135deg,hsl(${h} 70% 72%),hsl(${(h+40)%360} 60% 58%))`};
+const avBg=id=>`var(--av${hue(id)%4})`;
 const safeImg=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u)?u:'';
 const avHTML=(id,name,url)=>{const u=safeImg(url);return u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:esc([...(name||'?')][0])};
 const COPY='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
@@ -377,6 +648,7 @@ function render(){
   const c={lfg:0,free:0,playing:0};for(const b of on)c[eff(b)]++;
   $('#hl').textContent=c.lfg?`${c.lfg}人がパーティを募集中`:on.length?`${on.length}人がオンライン`:'ロビー';
   $('#sub').textContent=room?`${room.name}・メンバー${list.length}人${hookOn?'・Discord通知オン':''}`:'';
+  if(document.documentElement.dataset.season==='sitcom'&&on.length){$('#sub').innerHTML=`<span class="star">Starring</span>${on.map(b=>esc(b.display_name||'フレンド')).join('・')}`}
   const others=on.filter(b=>eff(b)==='lfg'&&(!user||b.user_id!==user.id)).length;
   document.title=(others?`(${others}) `:'')+'Lobby — ゲーム募集ボード';
   $('#stats').innerHTML=['lfg','free','playing'].map(k=>`<div class="stat"><div class="v tn">${c[k]}</div><div class="k"><span class="dot" style="background:${ST[k][1]}"></span>${ST[k][0]}</div></div>`).join('');
@@ -486,6 +758,19 @@ async function save(){
   toast(me.state==='off'?'オフラインにしました':`「${ST[me.state][0]}」で公開しました`);
   await fetchList();
 }
+
+/* ---------- 季節テーマの飾り ---------- */
+function makeFx(){
+  const fx=$('#fx');const sz=document.documentElement.dataset.season;if(!['winter','spring','summer','autumn'].includes(sz)){fx.innerHTML='';return}
+  const snow=sz==='winter',n=((window.innerWidth<700?18:34)*(snow?1.6:1))|0,r=(a,b)=>a+Math.random()*(b-a);
+  fx.innerHTML=Array.from({length:n},()=>{
+    const s=sz==='summer'?r(3,6):snow?r(3,10):r(7,13),d=sz==='summer'?r(9,16):snow?r(12,26):r(14,24);
+    return `<i style="--x:${r(0,100).toFixed(1)}vw;--s:${s.toFixed(1)}px;--o:${r(.35,.9).toFixed(2)};--d:${d.toFixed(1)}s;--dl:${(-r(0,d)).toFixed(1)}s;--dr:${r(-12,12).toFixed(1)}vw;--rot:${r(-360,360).toFixed(0)}deg"></i>`}).join('');
+}
+function vhsTick(){const d=new Date(),h=d.getHours();$('#vhsClock').textContent=`${h<12?'AM':'PM'} ${((h+11)%12)+1}:${String(d.getMinutes()).padStart(2,'0')}`}
+vhsTick();setInterval(vhsTick,15000);
+makeFx();
+let fxT;addEventListener('resize',()=>{clearTimeout(fxT);fxT=setTimeout(makeFx,300)});
 
 /* ---------- 起動 ---------- */
 $('#stage').innerHTML=sample().slice(0,3).map(b=>cardHTML(b)).join('');
