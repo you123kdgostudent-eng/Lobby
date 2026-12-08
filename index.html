@@ -184,7 +184,7 @@ button,input{font:inherit;color:inherit}
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mOut">ログアウト</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mOut">ログアウト</button></div></div>
 </div>
 </div></header>
 
@@ -464,6 +464,14 @@ async function checkRoom(){
   if(!rooms.find(r=>r.id===cur)){toast('このルームは削除されたか、メンバーではなくなりました');LS.set('room','');await openRoom(null)}
   else{room=rooms.find(r=>r.id===cur);renderOwner()}
 }
+$('#mRegen').addEventListener('click',async()=>{
+  $('#menu').hidden=true;if(!room)return;
+  if(!window.confirm('招待リンクを作り直しますか？\n今までのリンクとコードは使えなくなります（すでに入っているメンバーはそのまま）。'))return;
+  const {data,error}=await sb.rpc('regenerate_invite',{target:room.id});
+  if(error||!data){console.error(error);toast('作り直せませんでした：'+(error?.message||''));return}
+  room.code=data;const r=rooms.find(x=>x.id===room.id);if(r)r.code=data;
+  copyText(`${location.origin}${location.pathname}?join=${data}`,'新しい招待リンクをコピーしました');
+});
 $('#mAuto').addEventListener('click',async()=>{
   if(!room)return;const next=room.auto_delete===false;
   const {error}=await sb.rpc('set_room_auto_delete',{target:room.id,enabled:next});
@@ -481,7 +489,7 @@ $('#create').addEventListener('click',async()=>{
   if($('#create').disabled)return;$('#create').disabled=true;setTimeout(()=>$('#create').disabled=false,4000);
   const name=$('#newName').value.trim()||'ロビー';$('#createErr').textContent='';
   const {data,error}=await sb.rpc('create_room',{room_name:name,auto_del:$('#newAuto').checked});
-  if(error||!data?.length){console.error('create_room',error);$('#createErr').textContent='作成できませんでした：'+(error?.message||'結果が空です');return}
+  if(error||!data?.length){console.error('create_room',error);$('#createErr').textContent=/room limit/.test(error?.message||'')?'ルームは1人5個まで作れます。使っていないルームを削除してから作ってください。':'作成できませんでした：'+(error?.message||'結果が空です');return}
   LS.set('room',data[0].id);await loadRooms();await openRoom(data[0].id);toast('ルームを作りました。右上の「招待リンク」から送れます');
 });
 $('#join').addEventListener('click',async()=>{
