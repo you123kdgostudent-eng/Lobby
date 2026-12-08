@@ -366,6 +366,21 @@ async function openRoom(id){
   LS.set('room',room.id);$('#roomSel').value=room.id;$('#menuRoom').textContent=`ルーム：${room.name}`;
   loadedMine=false;list=[];me.state='off';me.comment='';fill();
   show('app');render();subscribe();await fetchList();
+  await ensureMember();
+}
+// ルームを開いたとき、まだ自分の行が無ければ「オフライン」で作る（入っただけの人も一覧に出す）
+// 名前やアイコンが変わっていたら、状態はそのままで名前とアイコンだけ更新する
+async function ensureMember(){
+  if(!sb||!room||!user)return;
+  const p=profile(user),mine=list.find(b=>b.user_id===user.id);
+  if(!mine){
+    const now=new Date().toISOString();
+    const {error}=await sb.from('statuses').upsert({room_id:room.id,user_id:user.id,display_name:p.name,avatar_url:p.avatar||null,state:'off',riot:me.riot.trim().slice(0,40),rank:me.rank.trim().slice(0,30),updated_at:now,until:now},{onConflict:'room_id,user_id',ignoreDuplicates:true});
+    if(error)console.error('ensureMember',error);else await fetchList();
+  }else if(mine.display_name!==p.name||(mine.avatar_url||null)!==(p.avatar||null)){
+    const {error}=await sb.from('statuses').update({display_name:p.name,avatar_url:p.avatar||null}).eq('room_id',room.id).eq('user_id',user.id);
+    if(error)console.error('ensureMember',error);else await fetchList();
+  }
 }
 async function afterLogin(){
   const p=profile(user);
