@@ -3,6 +3,19 @@
 <script>/* 季節テーマ：ここを書き換えると変わる（match / mono-winter / monodark / mono / sitcom / winter / spring / summer / autumn / なしは ""） */document.documentElement.dataset.season="match";if(/Windows/i.test(navigator.userAgent))document.documentElement.classList.add("win")</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobby — ゲーム募集ボード</title>
 <meta name="description" content="フレンドの募集状況がリアルタイムでわかる、ゲームの募集ボード（VALORANT・Apex・OWなど）">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lobby">
+<meta property="og:title" content="Lobby — いま、だれが遊べる？ ゲーム募集ボード">
+<meta property="og:description" content="募集中・今ヒマがひと目でわかる。「乗りたい！」で参加表明、Discordにも通知。VALORANT・Apex・OW2など。">
+<meta property="og:url" content="https://lobby-drab.vercel.app/">
+<meta property="og:image" content="https://lobby-drab.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lobby — いま、だれが遊べる？">
+<meta name="twitter:description" content="募集中・今ヒマがひと目でわかるゲーム募集ボード。VALORANT・Apex・OW2など。">
+<meta name="twitter:image" content="https://lobby-drab.vercel.app/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='6' fill='%23ff4d4f'/%3E%3Ctext x='12' y='17.2' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='15' fill='%230a0c10'%3ES%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Mochiy+Pop+One&family=Pacifico&family=VT323&family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
@@ -67,6 +80,14 @@ button,input{font:inherit;color:inherit}
 .inp::placeholder{color:var(--t3)}
 .cta{width:100%;height:46px;border:0;border-radius:10px;background:var(--tx);color:var(--bg);font-weight:600;cursor:pointer;transition:opacity .15s}
 .cta:hover{opacity:.9}
+.agree{margin:16px 0 0;font-size:12px;color:var(--t3)}
+.agree a{color:var(--t2);text-decoration:underline}
+.menu .mlink{display:block;padding:9px 12px;color:inherit;text-decoration:none;font-size:14px;border-radius:8px}
+.menu .mlink:hover{background:var(--s3)}
+#repBody{height:auto;min-height:96px;padding:10px 12px;resize:vertical;font:inherit;line-height:1.5}
+.rep{border:0;background:none;color:var(--t3);font-size:12px;cursor:pointer;padding:2px 6px;border-radius:6px;opacity:0}
+.msg:hover .rep,.rep:focus{opacity:1}
+@media(hover:none){.rep{opacity:1}}
 .pend{margin:8px 0 0;font-size:12px;font-weight:700;color:var(--ac,#ff4d4f)}.cta:disabled{opacity:.35;cursor:not-allowed}
 .hint{font-size:12px;color:var(--t3);margin-top:10px;line-height:1.5}
 .prev{padding:16px 20px;border-top:1px solid var(--bd);background:var(--s2);border-radius:0 0 14px 14px}
@@ -519,7 +540,7 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mChat"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mOut">ログアウト</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mChat"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mReport">通報・お問い合わせ</button><a class="mlink" href="terms.html">利用規約・プライバシー</a><button type="button" id="mOut">ログアウト</button><hr><button type="button" id="mDelAcc" class="dng">アカウントを削除する</button></div></div>
 </div>
 </div></header>
 
@@ -531,7 +552,8 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <p class="lead">「今募集中」「今ヒマ」をワンクリックで共有。VALORANT・Apex・OWなどゲームごとに、パーティの空き枠、ランク帯、IDまでロビーに並びます。招待リンクを持っているフレンドだけが入れます。</p>
 <button class="login" id="login" type="button"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Discordでログイン</button>
 <a class="btn2" href="guide.html" style="height:52px;padding:0 20px;margin-left:8px;font-size:15px;vertical-align:middle">使い方を見る</a>
-<div class="feats"><div><b>ワンクリック</b><p>状態ボタンを押せば、すぐフレンドの画面に出ます</p></div><div><b>自動でオフ</b><p>決めた時間が過ぎると勝手にオフラインに戻ります</p></div><div><b>招待制</b><p>ルームのメンバーにしか見えません</p></div></div>
+<p class="agree">ログインすると、<a href="terms.html">利用規約</a>と<a href="terms.html#privacy">プライバシーポリシー</a>に同意したものとみなします。</p>
+<div class="feats"><div><b>かんたん共有</b><p>状態を選んでボタンを押せば、すぐフレンドの画面に出ます</p></div><div><b>自動でオフ</b><p>決めた時間が過ぎると勝手にオフラインに戻ります</p></div><div><b>招待制</b><p>ルームのメンバーにしか見えません</p></div></div>
 </div>
 <div class="stage" id="stage" aria-hidden="true"></div>
 </div>
@@ -590,6 +612,16 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 </section>
 </main>
 
+<div class="modal" id="repModal" hidden><div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="repTtl">
+<div class="ph"><h2 id="repTtl">通報・お問い合わせ</h2></div>
+<div class="pb">
+<p class="mtx" id="repTarget"></p>
+<div class="blk" id="repKindBlk"><span class="lbl">内容</span><div class="seg" id="repKind"><button type="button" data-rk="bug" aria-pressed="true">不具合・要望</button><button type="button" data-rk="other" aria-pressed="false">その他・データの相談</button></div></div>
+<label class="lbl" for="repBody">くわしく（任意・500文字まで）</label><textarea class="inp" id="repBody" maxlength="500" rows="4" placeholder="何があったか、どこで困ったかなど"></textarea>
+<div class="err" id="repErr"></div>
+<div class="mbtn"><button class="cta" id="repSend" type="button">送信する</button><button class="btn2" id="repClose" type="button">閉じる</button></div>
+<p class="hint">送った内容は管理者だけが見ます。相手に通報したことは伝わりません。</p>
+</div></div></div>
 <div class="modal" id="hookModal" hidden><div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="hookTtl">
 <div class="ph"><h2 id="hookTtl">Discord通知</h2><small id="hookState"></small></div>
 <div class="pb">
@@ -788,7 +820,7 @@ function renderChat(){
   box.innerHTML=msgs.length?msgs.map(m=>{const mine=user&&m.user_id===user.id;
     return `<div class="msg${mine?' mine':''}"><span class="av" style="background:${avBg(m.user_id)}">${avHTML(m.user_id,m.display_name,m.avatar_url)}</span>
     <div><div class="mh"><b>${esc(m.display_name||'Player')}</b><time>${esc(hm(m.created_at))}</time></div><p>${esc(m.body)}</p></div>
-    ${mine||canMod?`<button class="mdel" type="button" data-mdel="${esc(m.id)}" title="このメッセージを消す">消す</button>`:'<span></span>'}</div>`}).join('')
+    <span>${!mine&&!DEMO?`<button class="rep" type="button" data-repmsg="${esc(m.id)}" data-name="${esc(m.display_name||'Player')}" title="このメッセージを通報">通報</button>`:''}${mine||canMod?`<button class="mdel" type="button" data-mdel="${esc(m.id)}" title="このメッセージを消す">消す</button>`:''}</span></div>`}).join('')
     :'<p class="none">まだメッセージはありません。「何時からやる？」など気軽にどうぞ</p>';
   if(near)box.scrollTop=box.scrollHeight;
   chatState();
@@ -1043,7 +1075,7 @@ async function refreshHook(){
   hookOn=!error&&data===true;render();
 }
 function isOwner(){return !!(room&&user&&room.created_by===user.id)}
-function kickBtn(b){return isOwner()&&b.user_id!==user.id?`${eff(b)!=='off'?`<button class="kick" type="button" data-clear="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="このステータスを消してオフラインにする">${eff(b)==='lfg'?'募集を消す':'消す'}</button>`:''}<button class="kick" type="button" data-kick="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="ルームから外す">外す</button>`:''}
+function kickBtn(b){if(!isOwner()&&user&&b.user_id!==user.id)return `<button class="kick" type="button" data-repuser="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="この人を通報">通報</button>`;return isOwner()&&b.user_id!==user.id?`${eff(b)!=='off'?`<button class="kick" type="button" data-clear="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="このステータスを消してオフラインにする">${eff(b)==='lfg'?'募集を消す':'消す'}</button>`:''}<button class="kick" type="button" data-kick="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="ルームから外す">外す</button>`:''}
 function renderOwner(){
   const own=!!(room&&user&&room.created_by===user.id);$('#ownerBox').hidden=!own;
   if(own){$('#mAuto').textContent=`全員が抜けたら自動削除：${room.auto_delete===false?'オフ':'オン'}`;$('#mChat').textContent=`ルームチャット：${room.chat_enabled===false?'オフ':'オン'}`}
@@ -1069,7 +1101,42 @@ function openHook(){
   $('#hookModal').hidden=false;$('#hookUrl').focus();
 }
 $('#mHook').addEventListener('click',openHook);
+let rep=null;
+function openReport(r){
+  $('#menu').hidden=true;rep=r;$('#repErr').textContent='';$('#repBody').value='';
+  $('#repKindBlk').hidden=r.kind==='user'||r.kind==='message';
+  for(const b of document.querySelectorAll('[data-rk]'))b.setAttribute('aria-pressed',String(b.dataset.rk==='bug'));
+  $('#repTtl').textContent=r.kind==='message'?'メッセージを通報':r.kind==='user'?`${r.name} を通報`:'通報・お問い合わせ';
+  $('#repTarget').textContent=r.kind==='message'?`${r.name} のメッセージ「${r.text}」を管理者に知らせます。`:r.kind==='user'?`${r.name} の迷惑な行動を管理者に知らせます。`:'不具合や要望、データの削除の相談などを管理者に送れます。迷惑な人を通報するときは、その人のカードやメッセージの「通報」から送ってください。';
+  $('#repModal').hidden=false;$('#repBody').focus();
+}
+$('#mReport').addEventListener('click',()=>openReport({kind:'bug'}));
+$('#repClose').addEventListener('click',()=>$('#repModal').hidden=true);
+$('#repSend').addEventListener('click',async()=>{
+  if(!rep||!sb)return;const body=$('#repBody').value.trim();
+  let kind=rep.kind;if(kind==='bug'||kind==='other')kind=(document.querySelector('[data-rk][aria-pressed=true]')||{}).dataset?.rk||'bug';
+  if((kind==='bug'||kind==='other')&&!body){$('#repErr').textContent='内容を書いてください';return}
+  $('#repSend').disabled=true;
+  const {error}=await sb.rpc('submit_report',{kind,target_user:rep.user||null,room:room?room.id:null,message_id:rep.msg||null,body});
+  $('#repSend').disabled=false;
+  if(error){$('#repErr').textContent=/too many/.test(error.message||'')?'送りすぎです。少し時間をおいてください':'送れませんでした：'+(error.message||'');return}
+  $('#repModal').hidden=true;toast(kind==='user'||kind==='message'?'通報しました。ありがとう！':'送信しました。ありがとう！');
+});
+$('#mDelAcc').addEventListener('click',async()=>{
+  $('#menu').hidden=true;if(!sb)return;
+  const t=window.prompt('アカウントを削除すると、ステータス・参加しているルーム・作ったルーム・メッセージがすべて消え、元に戻せません。\n本当に削除するなら「削除」と入力してください。','');
+  if(t===null)return;if(t.trim()!=='削除'){toast('「削除」と入力されなかったので、取り消しました');return}
+  const {error}=await sb.rpc('delete_my_account');
+  if(error){toast(/admin cannot/.test(error.message||'')?'管理者のアカウントはここからは削除できません':'削除できませんでした：'+(error.message||''));return}
+  await sb.auth.signOut();alert('アカウントを削除しました。ご利用ありがとうございました。');location.href=location.pathname;
+});
 document.addEventListener('click',async e=>{
+  const rk=e.target.closest('[data-rk]');
+  if(rk){for(const b of document.querySelectorAll('[data-rk]'))b.setAttribute('aria-pressed',String(b===rk));return}
+  const ru=e.target.closest('[data-repuser]');
+  if(ru){openReport({kind:'user',user:ru.dataset.repuser,name:ru.dataset.name});return}
+  const rmg=e.target.closest('[data-repmsg]');
+  if(rmg){const m=msgs.find(x=>String(x.id)===rmg.dataset.repmsg);openReport({kind:'message',msg:+rmg.dataset.repmsg,name:rmg.dataset.name,text:m?(m.body.length>40?m.body.slice(0,40)+'…':m.body):''});return}
   const c=e.target.closest('[data-clear]');
   if(c&&room){const nm=c.dataset.name;
     if(!window.confirm(`${nm} の${c.textContent==='募集を消す'?'募集':'ステータス'}を消しますか？\n${nm} はオフラインに戻ります（ルームからは外れません）。`))return;
