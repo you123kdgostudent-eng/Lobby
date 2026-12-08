@@ -466,7 +466,7 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mGuide">使い方</button><button type="button" id="mOut">ログアウト</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mOut">ログアウト</button></div></div>
 </div>
 </div></header>
 
@@ -733,6 +733,10 @@ async function ensureMember(){
 async function afterLogin(){
   const p=profile(user);
   $('#meAv').style.background=avBg(user.id);$('#meAv').innerHTML=avHTML(user.id,p.name,p.avatar);$('#meNm').textContent=p.name;
+  sb.rpc('is_admin').then(({data})=>{$('#mAdmin').hidden=data!==true});
+  const ban=await sb.rpc('is_site_banned');
+  if(ban.data===true){show('setup');$('#backRoom').hidden=true;
+    document.querySelector('#v-setup .setup').innerHTML='<h1>このアカウントは利用停止中です</h1><p class="lead">利用規約に反する使い方が確認されたため、このアカウントではLobbyを使えません。心当たりがない場合は、サイトの管理者に連絡してください。</p>';return}
   const code=params.get('join');
   if(code){
     const {data,error}=await sb.rpc('join_room',{invite_code:code});
@@ -811,6 +815,7 @@ $('#invite').addEventListener('click',()=>{if(room)copyText(`${location.origin}$
 $('#roomSel').addEventListener('change',e=>openRoom(e.target.value));
 $('#meBtn').addEventListener('click',()=>{const m=$('#menu');m.hidden=!m.hidden;$('#meBtn').setAttribute('aria-expanded',String(!m.hidden));$('#mLeave').hidden=!room;renderOwner();renderPush()});
 $('#mGuide').addEventListener('click',()=>{location.href='guide.html'});
+$('#mAdmin').addEventListener('click',()=>{location.href='admin.html'});
 $('#mOut').addEventListener('click',async()=>{await sb?.auth.signOut();location.href=location.pathname});
 $('#mNew').addEventListener('click',()=>{$('#menu').hidden=true;show('setup');$('#backRoom').hidden=!room});
 $('#backRoom').addEventListener('click',()=>show('app'));
@@ -922,13 +927,13 @@ $('#create').addEventListener('click',async()=>{
   if($('#create').disabled)return;$('#create').disabled=true;setTimeout(()=>$('#create').disabled=false,4000);
   const name=$('#newName').value.trim()||'ロビー';$('#createErr').textContent='';
   const {data,error}=await sb.rpc('create_room',{room_name:name,auto_del:$('#newAuto').checked});
-  if(error||!data?.length){console.error('create_room',error);$('#createErr').textContent=/room limit/.test(error?.message||'')?'ルームは1人5個まで作れます。使っていないルームを削除してから作ってください。':'作成できませんでした：'+(error?.message||'結果が空です');return}
+  if(error||!data?.length){console.error('create_room',error);$('#createErr').textContent=/suspended/.test(error?.message||'')?'このアカウントは利用停止中です':/room limit/.test(error?.message||'')?'ルームは1人5個まで作れます。使っていないルームを削除してから作ってください。':'作成できませんでした：'+(error?.message||'結果が空です');return}
   LS.set('room',data[0].id);await loadRooms();await openRoom(data[0].id);toast('ルームを作りました。右上の「招待リンク」から送れます');
 });
 $('#join').addEventListener('click',async()=>{
   const code=$('#code').value.trim();$('#joinErr').textContent='';if(!code)return;
   const {data,error}=await sb.rpc('join_room',{invite_code:code});
-  if(error){console.error('join_room',error);$('#joinErr').textContent=/cannot join/.test(error.message||'')?'このルームには参加できません':/invite/.test(error.message||'')?'招待コードが見つかりませんでした':'参加できませんでした：'+(error.message||'');return}
+  if(error){console.error('join_room',error);$('#joinErr').textContent=/suspended/.test(error.message||'')?'このアカウントは利用停止中です':/cannot join/.test(error.message||'')?'このルームには参加できません':/invite/.test(error.message||'')?'招待コードが見つかりませんでした':'参加できませんでした：'+(error.message||'');return}
   LS.set('room',data);await loadRooms();await openRoom(data);toast('ルームに参加しました');
 });
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&sb&&room){await checkRoom();if(room)fetchList()}});
