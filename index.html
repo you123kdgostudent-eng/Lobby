@@ -66,7 +66,8 @@ button,input{font:inherit;color:inherit}
 .inp:hover{border-color:var(--bd2)}.inp:focus{outline:none;border-color:var(--tx)}
 .inp::placeholder{color:var(--t3)}
 .cta{width:100%;height:46px;border:0;border-radius:10px;background:var(--tx);color:var(--bg);font-weight:600;cursor:pointer;transition:opacity .15s}
-.cta:hover{opacity:.9}.cta:disabled{opacity:.35;cursor:not-allowed}
+.cta:hover{opacity:.9}
+.pend{margin:8px 0 0;font-size:12px;font-weight:700;color:var(--ac,#ff4d4f)}.cta:disabled{opacity:.35;cursor:not-allowed}
 .hint{font-size:12px;color:var(--t3);margin-top:10px;line-height:1.5}
 .prev{padding:16px 20px;border-top:1px solid var(--bd);background:var(--s2);border-radius:0 0 14px 14px}
 
@@ -279,6 +280,9 @@ html[data-season^=mono] .modal{background:var(--scrim)}
 .jbtn.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .jbtn:disabled{opacity:.6;cursor:default}
 .jlist{display:grid;gap:6px}
+.jleft{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--t3)}
+.jleft span{width:100%}
+.jleft .jno{height:28px;padding:0 12px;font-size:12px}
 .jdone{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2);font-weight:600;min-width:0}
 .jdone b{color:var(--tx)}
 .jtag{flex:none;padding:3px 10px;border-radius:999px;background:var(--tx);color:var(--bg,#fff);font-size:12px;font-weight:800}
@@ -559,7 +563,7 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <aside class="side panel">
 <div class="ph"><h2>あなたのステータス</h2><small id="meName"></small></div>
 <div class="pb">
-<div class="blk"><span class="lbl">いまの状態（押すとすぐ反映）</span><div class="sts" id="sts"></div></div>
+<div class="blk"><span class="lbl">いまの状態（選んでから下のボタンで反映）</span><div class="sts" id="sts"></div><p class="pend" id="pend" hidden>まだ反映されていません（下のボタンで切り替わります）</p></div>
 <div class="blk"><span class="lbl">ゲーム</span><div class="seg" id="game"></div><input class="inp" id="gameName" maxlength="30" placeholder="ゲーム名（例：Fortnite）" style="margin-top:8px" hidden></div>
 <div class="blk" id="modeBlk"><span class="lbl">モード</span><div class="seg" id="mode"></div></div>
 <div class="blk"><span class="lbl">募集人数</span><div class="step"><button type="button" id="needDn" aria-label="減らす">−</button><b class="tn" id="needV"></b><button type="button" id="needUp" aria-label="増やす">＋</button><div class="slots" id="needSlots" aria-hidden="true"></div></div></div>
@@ -627,7 +631,7 @@ const DEMO=params.has('demo');
 const CFG=window.LOBBY_CONFIG||{};
 const configured=CFG.supabaseUrl&&!/YOUR-PROJECT/.test(CFG.supabaseUrl)&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseAnonKey);
 
-let lastSaveAt=0,joinedAt=null,reqs=[],msgs=[],prevReqKeys=null,amAdmin=false,hookOn=false,prevStates=null,lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
+let lastMineSt=null,lastSaveAt=0,joinedAt=null,reqs=[],msgs=[],prevReqKeys=null,amAdmin=false,hookOn=false,prevStates=null,lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
 let gfilter='all';
 const lastGame=LS.get('game')||'VALORANT';
 let me={state:'off',game:lastGame,mode:gameOf(lastGame).modes[0],need:1,hours:2,riot:LS.get('id:'+lastGame)??LS.get('riot')??'',rank:LS.get('rank:'+lastGame)??LS.get('rank')??'',comment:''};
@@ -672,6 +676,7 @@ function sample(){const n=Date.now(),M=6e4,iso=x=>new Date(x).toISOString();retu
 /* ---------- 自分パネル ---------- */
 const segHTML=(arr,cur,k)=>arr.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(t)}</button>`).join('');
 function fill(){$('#riot').value=me.riot;$('#rank').value=me.rank;$('#com').value=me.comment}
+function savedSt(){const m=list.find(b=>b.user_id===(user?.id||'me'));return m?eff(m):'off'}
 function myCard(){const p=profile(user),now=Date.now();return{user_id:user?.id||'me',display_name:p.name||'あなた',avatar_url:p.avatar,state:me.state,game:me.game,mode:me.mode,need:me.need,hours:me.hours,riot:me.riot,rank:me.rank,comment:me.comment,updated_at:new Date(now).toISOString(),until:new Date(me.state==='off'?now:now+me.hours*36e5).toISOString()}}
 function renderSide(){
   $('#sts').innerHTML=ORDER.map(k=>`<button type="button" data-st="${k}" aria-pressed="${me.state===k}"><span class="dot" style="background:${ST[k][1]}"></span>${ST[k][0]}</button>`).join('');
@@ -688,7 +693,9 @@ function renderSide(){
   $('#needSlots').innerHTML=Array.from({length:G.size},(_,i)=>`<i class="${i<G.size-me.need?'f':''}"></i>`).join('');
   $('#needDn').disabled=me.need<=1;$('#needUp').disabled=me.need>=G.size-1;
   $('#meName').textContent=room?room.name:'';
-  $('#save').textContent=me.state==='lfg'?'この内容で募集する':me.state==='off'?'募集を始める':'この内容で更新する';
+  {const sv=savedSt(),same=sv===me.state;
+   $('#save').textContent=me.state==='off'?(sv==='off'?'募集を始める':'オフラインにする'):same?'この内容で更新する':({lfg:'この内容で募集する',free:'今ヒマにする',playing:'プレイ中にする'})[me.state];
+   $('#pend').hidden=same||(me.state==='off'&&sv==='off');$('#save').classList.toggle('chg',!same)}
   $('#prev').innerHTML=cardHTML(myCard(),true);
 }
 
@@ -726,7 +733,7 @@ function joinHTML(b,mine){
   if(mine){
     const ok=rs.filter(r=>st(r)==='ok'),pend=rs.filter(r=>st(r)==='pending');
     if(!ok.length&&!pend.length)return `<div class="join"><span class="who">まだ「乗りたい」はありません</span></div>`;
-    return `<div class="jlist">${ok.length?`<div class="jok">✅ <b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とパーティ</div>`:''}${pend.map(r=>{const id=esc(r.requester_id),nm=esc(nameOf(r.requester_id));return `<div class="jrow"><span class="av" style="background:${avBg(r.requester_id)}">${avHTML(r.requester_id,nameOf(r.requester_id),(list.find(x=>x.user_id===r.requester_id)||{}).avatar_url)}</span><span class="jn"><b>${nm}</b> が乗りたい</span><button class="jno" type="button" data-decide="${id}" data-ok="0">ごめん</button><button class="jyes" type="button" data-decide="${id}" data-ok="1">OK</button></div>`}).join('')}</div>`;
+    return `<div class="jlist">${ok.length?`<div class="jok">✅ <b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とパーティ</div>${leftHTML(ok)}`:''}${pend.map(r=>{const id=esc(r.requester_id),nm=esc(nameOf(r.requester_id));return `<div class="jrow"><span class="av" style="background:${avBg(r.requester_id)}">${avHTML(r.requester_id,nameOf(r.requester_id),(list.find(x=>x.user_id===r.requester_id)||{}).avatar_url)}</span><span class="jn"><b>${nm}</b> が乗りたい</span><button class="jno" type="button" data-decide="${id}" data-ok="0">ごめん</button><button class="jyes" type="button" data-decide="${id}" data-ok="1">OK</button></div>`}).join('')}</div>`;
   }
   const my=user&&rs.find(r=>r.requester_id===user.id);
   const btn=!my?`<button class="jbtn" type="button" data-join="${esc(b.user_id)}">乗りたい！</button>`
@@ -738,7 +745,11 @@ function joinHTML(b,mine){
 function doneHTML(b){
   const ok=reqs.filter(r=>r.host_id===b.user_id&&r.status==='ok');
   if(!ok.length)return '';
-  return `<div class="jdone"><span class="jtag">締め切り</span><span><b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とプレイ中</span></div>`;
+  const mine=user&&b.user_id===user.id;
+  return `<div class="jdone"><span class="jtag">締め切り</span><span><b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とプレイ中</span></div>${mine?leftHTML(ok):''}`;
+}
+function leftHTML(ok){
+  return `<div class="jleft"><span>抜けた人がいたら押すと、募集を再開します</span>${ok.map(r=>`<button type="button" class="jno" data-left="${esc(r.requester_id)}">${esc(nameOf(r.requester_id))} が抜けた</button>`).join('')}</div>`;
 }
 async function fetchReqs(){
   if(!sb||!room)return;
@@ -822,8 +833,9 @@ async function fetchList(){
   const {data,error}=await sb.from('statuses').select('*').eq('room_id',room.id);
   if(error){console.error('statuses',error);live='err';toast('ボードを読み込めませんでした：'+(error.message||''));render();return}
   list=data||[];
-  {const mine=user&&list.find(b=>b.user_id===user.id);
-   if(mine&&loadedMine&&mine.state==='off'&&me.state!=='off'&&ms(mine.updated_at)>lastSaveAt+1000&&!busy){me.state='off';renderSide();toast('ルームの管理者があなたのステータスを消しました')}}
+  {const mine=user&&list.find(b=>b.user_id===user.id),was=lastMineSt;lastMineSt=mine?mine.state:null;
+   if(mine&&loadedMine&&was&&was!=='off'&&mine.state==='off'&&!busy&&Date.now()-lastSaveAt>4000){me.state='off';toast('ルームの管理者があなたのステータスを消しました')}
+   else if(mine&&loadedMine&&was&&was!==mine.state&&mine.state!=='off'&&!busy&&Date.now()-lastSaveAt>4000){me.state=mine.state;me.need=+mine.need||me.need}}
   notifyTransitions();
   fetchReqs();
   if(!list.length){await checkRoom();if(!room)return}
@@ -957,7 +969,7 @@ $('#stage').innerHTML=sample().slice(0,3).map(b=>cardHTML(b)).join('');
 /* ---------- 操作 ---------- */
 $('#login').addEventListener('click',()=>{if(!sb){location.search='?demo';return}sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.href}})});
 document.addEventListener('click',async e=>{
-  const st=e.target.closest('[data-st]');if(st&&!st.disabled){me.state=st.dataset.st;save();return}
+  const st=e.target.closest('[data-st]');if(st&&!st.disabled){me.state=st.dataset.st;renderSide();return}
   const k=e.target.closest('[data-k]');if(k){me[k.dataset.k]=JSON.parse(k.dataset.v);renderSide();return}
   const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
   const gf=e.target.closest('[data-gf]');if(gf){gfilter=gf.dataset.gf;render();return}
@@ -974,6 +986,14 @@ document.addEventListener('click',async e=>{
     if(!ok)toast(`${nm} に「ごめん」しました`);
     else if(data&&data.closed){me.state='playing';toast(`${nm} をOK！ 枠が埋まったので締め切りました`)}
     else{if(data&&data.left)me.need=data.left;toast(`${nm} をOK！ あと${data?data.left:'?'}人`)}
+    renderSide();await fetchList();return}
+  const lf=e.target.closest('[data-left]');
+  if(lf){const nm=nameOf(lf.dataset.left);
+    if(!window.confirm(`${nm} が抜けたことにして、募集を再開しますか？`))return;
+    lf.disabled=true;lastSaveAt=Date.now();
+    const {data,error}=await sb.rpc('member_left',{target:room.id,requester:lf.dataset.left});
+    if(error){lf.disabled=false;toast('再開できませんでした：'+(error.message||''));return}
+    me.state='lfg';me.need=data||1;lastSaveAt=Date.now();toast(`募集を再開しました（あと${me.need}人）`);
     renderSide();await fetchList();return}
   const uj=e.target.closest('[data-unjoin]');
   if(uj){if(DEMO){reqs=reqs.filter(r=>!(r.host_id===uj.dataset.unjoin&&r.requester_id==='me'));render();toast('「乗りたい」を取り消しました');return}
@@ -999,7 +1019,7 @@ $('#game').addEventListener('click',e=>{const b=e.target.closest('[data-game]');
   if(b.dataset.game==='__other'){switchGame($('#gameName').value.trim()||'その他');$('#gameName').hidden=false;$('#gameName').focus()}else switchGame(b.dataset.game)});
 $('#gameName').addEventListener('input',e=>{me.game=e.target.value.trim().slice(0,30)||'その他';$('#prev').innerHTML=cardHTML(myCard(),true)});
 for(const [id,key] of [['#riot','riot'],['#rank','rank'],['#com','comment']])$(id).addEventListener('input',e=>{me[key]=e.target.value;$('#prev').innerHTML=cardHTML(myCard(),true)});
-$('#save').addEventListener('click',()=>{if(me.state==='off')me.state='lfg';save()});
+$('#save').addEventListener('click',()=>{if(me.state==='off'&&savedSt()==='off')me.state='lfg';save()});
 $('#invite').addEventListener('click',()=>{if(room)copyText(`${location.origin}${location.pathname}?join=${room.code}`,'招待リンクをコピーしました。フレンドに送ってください')});
 $('#roomSel').addEventListener('change',e=>openRoom(e.target.value));
 $('#meBtn').addEventListener('click',()=>{const m=$('#menu');m.hidden=!m.hidden;$('#meBtn').setAttribute('aria-expanded',String(!m.hidden));$('#mLeave').hidden=!room;renderOwner();renderPush()});

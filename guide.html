@@ -66,7 +66,7 @@ footer{margin-top:40px;padding-top:24px;border-top:1px solid var(--bd);display:f
 
 <section id="status">
 <h2>ステータスを出す</h2>
-<p>左の「あなたのステータス」で状態ボタンを押すと、その場でルーム全員の画面に反映されます。</p>
+<p>左の「あなたのステータス」で状態を選んで、下のボタン（「この内容で募集する」「今ヒマにする」など）を押すと、ルーム全員の画面に反映されます。状態ボタンを押しただけではまだ切り替わらないので、押し間違えても大丈夫です。</p>
 <div class="tw"><table>
 <thead><tr><th>状態</th><th>意味</th><th>Discord通知</th></tr></thead>
 <tbody>
@@ -75,7 +75,7 @@ footer{margin-top:40px;padding-top:24px;border-top:1px solid var(--bd);display:f
 <tr><td><span class="dot" style="background:var(--busy)"></span>プレイ中</td><td>今は遊んでいる。終わったら合流できるかも</td><td>飛ばない</td></tr>
 <tr><td><span class="dot" style="background:var(--off)"></span>オフライン</td><td>今は遊べない</td><td>飛ばない</td></tr>
 </tbody></table></div>
-<p>状態ボタンを押す前に下の項目を選んでおくと、カードに出ます。あとから変えたときは「この内容で更新する」を押してください。</p>
+<p>下の項目もいっしょに選んでからボタンを押すと、カードに出ます。あとから変えたときは「この内容で更新する」を押してください。</p>
 <ul>
 <li><b>ゲーム</b>：VALO / Apex / OW2 / なんでも / その他（ゲーム名を自由に入力）</li>
 <li><b>モード</b>：ゲームに合わせて出てくる（例：Apexならランク・カジュアル・カスタム）</li>
@@ -113,6 +113,7 @@ footer{margin-top:40px;padding-top:24px;border-top:1px solid var(--bd);display:f
 <li>OKされた人には画面とPC通知で「OKもらった」と届く</li>
 <li>OKした人数が募集人数（「あと2人」なら2人）に届くと<b>自動で締め切り</b>、ステータスが「プレイ中」になる</li>
 <li>締め切ったときや自分で募集をやめたとき、返事していない人には「締め切られました」と出る</li>
+<li>あとで誰かが抜けたら、自分のカードの「〇〇 が抜けた」を押すと「募集中・あと1人」で再開する（残りのメンバーはそのまま）</li>
 </ul>
 <p><b>ルームチャット</b>：ロビーの下にあり、ルームのメンバー全員に見えます（個別のDMはありません）。</p>
 <ul>
