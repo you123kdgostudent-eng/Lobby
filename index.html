@@ -502,7 +502,7 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mOut">ログアウト</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mChat"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mOut">ログアウト</button></div></div>
 </div>
 </div></header>
 
@@ -614,7 +614,7 @@ const DEMO=params.has('demo');
 const CFG=window.LOBBY_CONFIG||{};
 const configured=CFG.supabaseUrl&&!/YOUR-PROJECT/.test(CFG.supabaseUrl)&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseAnonKey);
 
-let reqs=[],msgs=[],prevReqKeys=null,amAdmin=false,hookOn=false,prevStates=null,lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
+let joinedAt=null,reqs=[],msgs=[],prevReqKeys=null,amAdmin=false,hookOn=false,prevStates=null,lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
 let gfilter='all';
 const lastGame=LS.get('game')||'VALORANT';
 let me={state:'off',game:lastGame,mode:gameOf(lastGame).modes[0],need:1,hours:2,riot:LS.get('id:'+lastGame)??LS.get('riot')??'',rank:LS.get('rank:'+lastGame)??LS.get('rank')??'',comment:''};
@@ -748,16 +748,39 @@ function renderChat(){
     ${mine||canMod?`<button class="mdel" type="button" data-mdel="${esc(m.id)}" title="このメッセージを消す">消す</button>`:'<span></span>'}</div>`}).join('')
     :'<p class="none">まだメッセージはありません。「何時からやる？」など気軽にどうぞ</p>';
   if(near)box.scrollTop=box.scrollHeight;
+  chatState();
+}
+function waitMin(){
+  if(!joinedAt||isOwner()||amAdmin)return 0;
+  return Math.max(0,Math.ceil((ms(joinedAt)+6e5-Date.now())/6e4));
+}
+function chatState(){
+  const inp=$('#chatIn'),btn=$('#chatSend');if(!inp)return;
+  const off=!!(room&&room.chat_enabled===false),w=DEMO?0:waitMin();
+  inp.disabled=btn.disabled=off||w>0;
+  inp.placeholder=off?'このルームはチャットがオフです':w>0?`ルームに入って10分たつと書き込めます（あと${w}分）`:'メッセージを送る（200文字まで・URLは送れません）';
+}
+setInterval(chatState,30000);
+const LINK=/(https?:|www\.|discord\.gg|[a-z0-9-]+\.(com|net|org|jp|gg|io|xyz|me|ly|co|app|site|info|ru|cn|link|to|tv|be|dev|page|online|shop|top|click)(\b|\/))/i;
+function chatErr(m){
+  m=m||'';
+  if(/too fast/.test(m))return '少し待ってから送ってください';
+  if(/no links/.test(m))return 'URL（リンク）は送れません';
+  if(/ng word/.test(m))return '使えない言葉が含まれています';
+  if(/chat off/.test(m))return 'このルームはチャットがオフです';
+  const t=m.match(/too new (\d+)/);if(t)return `ルームに入って10分たつと書き込めます（あと${t[1]}分）`;
+  return '送れませんでした：'+m;
 }
 let sending=false;
 $('#chatf').addEventListener('submit',async e=>{
   e.preventDefault();const body=$('#chatIn').value.trim();if(!body||sending)return;
+  if(LINK.test(body.normalize('NFKC'))){toast('URL（リンク）は送れません');return}
   if(DEMO){msgs.push({id:Date.now(),user_id:'me',display_name:'あなた',body,created_at:new Date().toISOString()});$('#chatIn').value='';renderChat();$('#msgs').scrollTop=1e9;return}
   if(!sb||!room)return;
   sending=true;$('#chatSend').disabled=true;
   const {error}=await sb.from('room_messages').insert({room_id:room.id,user_id:user.id,body});
   sending=false;$('#chatSend').disabled=false;
-  if(error){toast(/too fast/.test(error.message||'')?'少し待ってから送ってください':'送れませんでした：'+(error.message||''));return}
+  if(error){const m=error.message||'';toast(chatErr(m));if(/chat off/.test(m)){room.chat_enabled=false;chatState()}{const t=m.match(/too new (\d+)/);if(t){joinedAt=new Date(Date.now()-(10-+t[1])*6e4).toISOString();chatState()}}return}
   $('#chatIn').value='';await fetchMsgs();$('#msgs').scrollTop=$('#msgs').scrollHeight;
 });
 
@@ -785,7 +808,7 @@ function subscribe(){
     .subscribe(st=>{live=st==='SUBSCRIBED'?'ok':st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'?'err':'connecting';if(!$('#v-app').hidden)render()});
 }
 async function loadRooms(){
-  const {data,error}=await sb.from('rooms').select('id,name,code,created_by,created_at,auto_delete').order('created_at');
+  const {data,error}=await sb.from('rooms').select('id,name,code,created_by,created_at,auto_delete,chat_enabled').order('created_at');
   if(error){console.error('rooms',error);lastErr=error.message||String(error)}
   rooms=error?[]:(data||[]);
   $('#roomSel').innerHTML=rooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
@@ -794,7 +817,7 @@ async function openRoom(id){
   room=rooms.find(r=>r.id===id)||rooms[0]||null;
   if(!room){show('setup');$('#backRoom').hidden=true;if(lastErr){$('#createErr').textContent='ルームを読み込めませんでした：'+lastErr;lastErr=''}return}
   LS.set('room',room.id);$('#roomSel').value=room.id;$('#menuRoom').textContent=`ルーム：${room.name}`;
-  loadedMine=false;list=[];reqs=[];msgs=[];prevReqKeys=null;prevStates=null;hookOn=false;renderChat();fetchMsgs();me.state='off';me.comment='';fill();
+  loadedMine=false;list=[];reqs=[];msgs=[];prevReqKeys=null;prevStates=null;hookOn=false;joinedAt=null;renderChat();fetchMsgs();if(sb&&user)sb.rpc('my_joined_at',{target:room.id}).then(({data})=>{joinedAt=data||null;chatState()});me.state='off';me.comment='';fill();
   show('app');render();subscribe();await fetchList();
   await ensureMember();
   refreshHook();
@@ -958,7 +981,7 @@ function isOwner(){return !!(room&&user&&room.created_by===user.id)}
 function kickBtn(b){return isOwner()&&b.user_id!==user.id?`<button class="kick" type="button" data-kick="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="ルームから外す">外す</button>`:''}
 function renderOwner(){
   const own=!!(room&&user&&room.created_by===user.id);$('#ownerBox').hidden=!own;
-  if(own)$('#mAuto').textContent=`全員が抜けたら自動削除：${room.auto_delete===false?'オフ':'オン'}`;
+  if(own){$('#mAuto').textContent=`全員が抜けたら自動削除：${room.auto_delete===false?'オフ':'オン'}`;$('#mChat').textContent=`ルームチャット：${room.chat_enabled===false?'オフ':'オン'}`}
 }
 async function checkRoom(){
   if(!sb||!room)return;const cur=room.id;
@@ -1030,6 +1053,13 @@ $('#mRegen').addEventListener('click',async()=>{
   if(error||!data){console.error(error);toast('作り直せませんでした：'+(error?.message||''));return}
   room.code=data;const r=rooms.find(x=>x.id===room.id);if(r)r.code=data;
   copyText(`${location.origin}${location.pathname}?join=${data}`,'新しい招待リンクをコピーしました');
+});
+$('#mChat').addEventListener('click',async()=>{
+  if(!room)return;const next=room.chat_enabled===false;
+  if(!next&&!window.confirm('ルームチャットをオフにしますか？\nメンバーは書き込めなくなります（今あるメッセージは24時間で消えます）。'))return;
+  const {error}=await sb.rpc('set_room_chat',{target:room.id,enabled:next});
+  if(error){toast('変更できませんでした：'+(error.message||''));return}
+  room.chat_enabled=next;renderOwner();renderChat();toast(next?'ルームチャットをオンにしました':'ルームチャットをオフにしました');
 });
 $('#mAuto').addEventListener('click',async()=>{
   if(!room)return;const next=room.auto_delete===false;

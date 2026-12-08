@@ -47,6 +47,12 @@ h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
 .bar .t{height:10px;background:#efefec;border-radius:5px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--tx);border-radius:5px}
 .bar .n{text-align:right;font-weight:600}
 .muted{color:var(--t3);font-size:14px}
+.ngbox{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;display:grid;gap:12px}
+.ngl{display:flex;flex-wrap:wrap;gap:6px}
+.ngl .pill{display:inline-flex;align-items:center;gap:4px}
+.ngl button{border:0;background:none;cursor:pointer;color:var(--t3);padding:0 2px;font-size:14px}
+.ngf{display:flex;gap:8px;max-width:420px}
+.msgb{max-width:420px;overflow-wrap:anywhere;white-space:pre-wrap}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
 .tabs button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button[aria-selected=true]{color:var(--tx);border-bottom-color:var(--tx)}
@@ -99,6 +105,12 @@ td.r,th.r{text-align:right}
 <button type="button" role="tab" data-tab="rooms" aria-selected="true">ルーム</button>
 <button type="button" role="tab" data-tab="users" aria-selected="false">ユーザー</button>
 <button type="button" role="tab" data-tab="bans" aria-selected="false">BAN中</button>
+<button type="button" role="tab" data-tab="chat" aria-selected="false">チャット（24時間）</button>
+</div>
+<div class="ngbox" id="ngBox" hidden>
+<div><h3 style="margin:0 0 4px">NGワード</h3><p class="muted" style="margin:0">ここにある言葉を含むメッセージは送れません。カタカナ／ひらがな・全角／半角・間に入れた空白や記号は同じ扱いになります。</p></div>
+<div class="ngl" id="ngList"></div>
+<form class="ngf" id="ngForm"><input class="search" id="ngIn" maxlength="40" placeholder="追加する言葉" aria-label="追加するNGワード"><button class="btn sm" type="submit">追加</button></form>
 </div>
 <div class="tools"><input class="search" id="q" type="search" placeholder="名前で絞り込み" aria-label="名前で絞り込み"><span class="muted" id="count"></span></div>
 <div class="tw"><table id="tbl"></table></div>
@@ -119,7 +131,7 @@ const safeImg=u=>typeof u==='string'&&/^https:\/\/cdn\.discordapp\.com\/[\w./-]+
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 function gate(id){for(const g of ['gLogin','gDeny','gCfg'])$('#'+g).hidden=g!==id;$('#app').hidden=id!=='app'}
 
-let sb=null,me=null,tab='rooms',data={rooms:[],users:[]};
+let sb=null,me=null,tab='rooms',data={rooms:[],users:[],msgs:[]},ng=[];
 
 (async()=>{
   if(!CFG.supabaseUrl||!window.supabase){gate('gCfg');return}
@@ -135,11 +147,12 @@ let sb=null,me=null,tab='rooms',data={rooms:[],users:[]};
 
 async function loadAll(){
   $('#reload').disabled=true;
-  const [o,r,u,st]=await Promise.all([sb.rpc('admin_overview'),sb.rpc('admin_rooms'),sb.rpc('admin_users'),sb.rpc('admin_settings')]);
+  const [o,r,u,st,m,w]=await Promise.all([sb.rpc('admin_overview'),sb.rpc('admin_rooms'),sb.rpc('admin_users'),sb.rpc('admin_settings'),sb.rpc('admin_messages',{lim:300}),sb.rpc('admin_ng_words')]);
+  ng=w.error?null:(w.data||[]);
   renderSettings(st.error?null:st.data);
   $('#reload').disabled=false;
   if(o.error||r.error||u.error){toast('読み込めませんでした：'+((o.error||r.error||u.error).message||''));return}
-  data={rooms:r.data||[],users:u.data||[]};
+  data={rooms:r.data||[],users:u.data||[],msgs:m.error?null:(m.data||[])};
   renderOverview(o.data||{});renderTable();
   $('#updated').textContent='最終更新 '+fmt(new Date());
 }
@@ -156,9 +169,22 @@ function renderOverview(o){
   $('#games').innerHTML=g.length?g.slice(0,8).map(x=>`<div class="bar"><span>${esc(x.game)}</span><span class="t"><i style="width:${Math.round(x.n/max*100)}%"></i></span><span class="n tn">${esc(x.n)}</span></div>`).join(''):'<p class="muted">まだデータがありません。</p>';
 }
 function who(name,av){const u=safeImg(av);return `<div class="who">${u?`<img src="${esc(u)}" alt="" referrerpolicy="no-referrer">`:`<span class="ph">${esc([...(name||'?')][0])}</span>`}<span>${esc(name||'Player')}</span></div>`}
+function renderNg(){
+  $('#ngList').innerHTML=ng===null?'<span class="muted">読み込めません（fix-012 のSQLを実行してください）</span>':ng.length?ng.map(w=>`<span class="pill">${esc(w)}<button type="button" data-ngdel="${esc(w)}" title="外す" aria-label="${esc(w)} を外す">×</button></span>`).join(''):'<span class="muted">まだありません</span>';
+}
 function renderTable(){
   const q=$('#q').value.trim().toLowerCase();
   let html='',n=0;
+  $('#ngBox').hidden=tab!=='chat';renderNg();
+  if(tab==='chat'){
+    if(data.msgs===null){$('#tbl').innerHTML='<tbody><tr><td class="muted" style="padding:28px;text-align:center">fix-012 のSQLを実行すると見られます</td></tr></tbody>';$('#count').textContent='';return}
+    const rows=data.msgs.filter(x=>!q||(x.display_name||'').toLowerCase().includes(q)||(x.body||'').toLowerCase().includes(q)||(x.room_name||'').toLowerCase().includes(q));n=rows.length;
+    html=`<thead><tr><th>時刻</th><th>ルーム</th><th>ユーザー</th><th>メッセージ</th><th></th></tr></thead><tbody>`+
+      rows.map(x=>`<tr><td class="tn">${esc(fmt(x.created_at))}</td><td>${esc(x.room_name)}</td><td>${who(x.display_name,x.avatar_url)}</td><td class="msgb">${esc(x.body)}</td>
+      <td><div class="acts"><button class="btn sm" data-delmsg="${esc(x.id)}" type="button">消す</button>${x.user_id===me.id?'':`<button class="btn sm red" data-ban="${esc(x.user_id)}" data-name="${esc(x.display_name)}" data-rooms="0" type="button">BAN</button>`}</div></td></tr>`).join('')+'</tbody>';
+    $('#tbl').innerHTML=n?html:`<tbody><tr><td class="muted" style="padding:28px;text-align:center">この24時間のメッセージはありません</td></tr></tbody>`;
+    $('#count').textContent=`${n}件`;return;
+  }
   if(tab==='rooms'){
     const rows=data.rooms.filter(r=>!q||(r.name||'').toLowerCase().includes(q)||(r.creator_name||'').toLowerCase().includes(q));n=rows.length;
     html=`<thead><tr><th>ルーム名</th><th>作った人</th><th class="r">メンバー</th><th class="r">オンライン</th><th>通知</th><th>作成</th><th>招待コード</th><th></th></tr></thead><tbody>`+
@@ -181,6 +207,15 @@ document.addEventListener('click',async e=>{
   if(op){const v=op.dataset.open==='true';if(v&&!confirm('ログインした人なら誰でもルームを作れるようにしますか？'))return;
     const {error}=await sb.rpc('admin_set_rooms_open',{open:v});if(error){toast('変更できませんでした：'+(error.message||''));return}
     toast(v?'誰でもルームを作れるようにしました':'ルームを作れるのを管理者だけにしました');loadAll();return}
+  const dm=e.target.closest('[data-delmsg]');
+  if(dm){if(!confirm('このメッセージを消しますか？'))return;
+    const {error}=await sb.rpc('admin_delete_message',{mid:+dm.dataset.delmsg});
+    if(error){toast('消せませんでした：'+(error.message||''));return}
+    data.msgs=data.msgs.filter(x=>String(x.id)!==dm.dataset.delmsg);renderTable();toast('メッセージを消しました');return}
+  const nd=e.target.closest('[data-ngdel]');
+  if(nd){const {error}=await sb.rpc('admin_remove_ng_word',{w:nd.dataset.ngdel});
+    if(error){toast('外せませんでした：'+(error.message||''));return}
+    ng=ng.filter(w=>w!==nd.dataset.ngdel);renderNg();toast(`「${nd.dataset.ngdel}」をNGワードから外しました`);return}
   const t=e.target.closest('[data-tab]');
   if(t){tab=t.dataset.tab;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b===t);renderTable();return}
   const c=e.target.closest('[data-copy]');
@@ -198,6 +233,12 @@ document.addEventListener('click',async e=>{
   if(u){if(!confirm(`${u.dataset.name} のBANを解除しますか？`))return;
     const {error}=await sb.rpc('admin_unban_user',{target:u.dataset.unban});
     if(error){toast('解除できませんでした：'+(error.message||''));return}toast('BANを解除しました');loadAll();return}
+});
+$('#ngForm').addEventListener('submit',async e=>{
+  e.preventDefault();const w=$('#ngIn').value.trim();if(!w)return;
+  const {error}=await sb.rpc('admin_add_ng_word',{w});
+  if(error){toast('追加できませんでした：'+(error.message||''));return}
+  if(ng&&!ng.includes(w))ng.push(w);$('#ngIn').value='';renderNg();toast(`「${w}」をNGワードに追加しました`);
 });
 $('#q').addEventListener('input',renderTable);
 $('#reload').addEventListener('click',loadAll);
