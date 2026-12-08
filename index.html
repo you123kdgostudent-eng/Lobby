@@ -1124,7 +1124,7 @@ $('#repSend').addEventListener('click',async()=>{
 });
 $('#mDelAcc').addEventListener('click',async()=>{
   $('#menu').hidden=true;if(!sb)return;
-  const t=window.prompt('アカウントを削除すると、ステータス・参加しているルーム・作ったルーム・メッセージがすべて消え、元に戻せません。\n本当に削除するなら「削除」と入力してください。','');
+  const t=window.prompt('Lobbyのアカウントを削除すると、ステータス・参加しているルーム・作ったルーム・メッセージがすべて消え、元に戻せません。\n（Discordのアカウントは消えません）\n本当に削除するなら「削除」と入力してください。','');
   if(t===null)return;if(t.trim()!=='削除'){toast('「削除」と入力されなかったので、取り消しました');return}
   const {error}=await sb.rpc('delete_my_account');
   if(error){toast(/admin cannot/.test(error.message||'')?'管理者のアカウントはここからは削除できません':'削除できませんでした：'+(error.message||''));return}
