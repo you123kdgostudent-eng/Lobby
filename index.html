@@ -270,6 +270,35 @@ html[data-season^=mono] .land h1 span{color:var(--ac)}
 html[data-season^=mono] .login{background:var(--tx);color:var(--onink);border-radius:10px;box-shadow:3px 3px 0 var(--ac)}
 html[data-season^=mono] .login svg{stroke:var(--onink)}
 html[data-season^=mono] .modal{background:var(--scrim)}
+/* ===== 乗りたい！・ルームチャット ===== */
+.join{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.join .who{font-size:13px;color:var(--t2);font-weight:600;min-width:0}
+.join .who b{color:var(--tx)}
+.jbtn{height:38px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ac);background:transparent;color:var(--ac);font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+.jbtn:hover{background:var(--acs)}
+.jbtn.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.jbtn:disabled{opacity:.5;cursor:default}
+.chat{margin-top:20px}
+.chat .ph small{color:var(--t3)}
+.msgs{max-height:340px;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:2px}
+.msg{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:7px 0}
+.msg .av{width:28px;height:28px;border-radius:50%;font-size:12px}
+.msg .mh{display:flex;gap:8px;align-items:baseline;font-size:13px}
+.msg .mh b{font-weight:800}
+.msg .mh time{color:var(--t3);font-size:12px}
+.msg p{margin:2px 0 0;font-size:15px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.mine p{color:var(--tx)}
+.mdel{opacity:0;border:0;background:none;color:var(--t3);font-size:12px;cursor:pointer;padding:2px 6px;border-radius:6px}
+.msg:hover .mdel,.mdel:focus{opacity:1}
+.mdel:hover{color:var(--ac)}
+.msgs .none{color:var(--t3);font-size:14px;text-align:center;padding:24px 0}
+.chatf{display:flex;gap:8px;padding:12px 16px 16px;border-top:1px solid var(--bd)}
+.chatf .inp{flex:1}
+.chatf .cta{width:auto;padding:0 20px;height:42px;font-size:14px}
+html[data-season=match] .chat{border-radius:24px}
+html[data-season=match] .chatf .cta{height:42px;box-shadow:none}
+@media(hover:none){.mdel{opacity:1}}
+@media(max-width:600px){.chat .ph small{display:none}}
 /* ===== Windows用の調整（文字と線をくっきり） ===== */
 html.win body{font-family:"Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif}
 html.win[data-season=match] body,html.win[data-season=match] .logo,html.win[data-season=match] h1,html.win[data-season=match] .nm,html.win[data-season=match] .stat .v,html.win[data-season=match] .ph h2{font-family:"Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif}
@@ -535,6 +564,11 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <div id="note"></div>
 <div class="bar"><div class="seg" id="filter" role="tablist" aria-label="状態で絞り込み"></div><div class="seg" id="gfilter" aria-label="ゲームで絞り込み"></div></div>
 <div class="grid" id="grid"></div>
+<section class="chat panel" id="chat" aria-label="ルームチャット">
+<div class="ph"><h2>ルームチャット</h2><small>メンバー全員に見えます・24時間で消えます</small></div>
+<div class="msgs" id="msgs" aria-live="polite"></div>
+<form class="chatf" id="chatf" autocomplete="off"><input class="inp" id="chatIn" maxlength="200" placeholder="メッセージを送る（200文字まで）" aria-label="メッセージ"><button class="cta" id="chatSend" type="submit">送信</button></form>
+</section>
 <div class="offl" id="offl"></div>
 </section>
 </main>
@@ -580,7 +614,7 @@ const DEMO=params.has('demo');
 const CFG=window.LOBBY_CONFIG||{};
 const configured=CFG.supabaseUrl&&!/YOUR-PROJECT/.test(CFG.supabaseUrl)&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseAnonKey);
 
-let hookOn=false,prevStates=null,lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
+let reqs=[],msgs=[],prevReqKeys=null,amAdmin=false,hookOn=false,prevStates=null,lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
 let gfilter='all';
 const lastGame=LS.get('game')||'VALORANT';
 let me={state:'off',game:lastGame,mode:gameOf(lastGame).modes[0],need:1,hours:2,riot:LS.get('id:'+lastGame)??LS.get('riot')??'',rank:LS.get('rank:'+lastGame)??LS.get('rank')??'',comment:''};
@@ -611,6 +645,7 @@ function cardHTML(b,isPrev){
    <span class="when">${isPrev?'':esc(b.updated_at?ago(b.updated_at):'')}${isPrev?'':kickBtn(b)}</span></div>
    ${s==='lfg'?`<div class="party"><div class="slots">${Array.from({length:G.size},(_,i)=>`<i class="${i<G.size-need?'f':'o'}"></i>`).join('')}</div><span><b class="tn">${need}</b> 人募集</span></div>`:''}
    ${s!=='off'?`<div class="meta"><span class="tag gtag">${esc(gShort(G.name))}</span>${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>${b.comment?`<p class="com">${esc(b.comment)}</p>`:''}`:''}
+   ${!isPrev&&s==='lfg'?joinHTML(b,mine):''}
    ${s!=='off'?`<div class="cf"><div class="ttl"><div class="tr"><i style="width:${Math.round(rem/total*100)}%"></i></div><small class="tn">${esc(left(b.until))}</small></div>${b.riot?`<button class="cp" type="button" data-copy="${esc(b.riot)}" title="Riot IDをコピー">${COPY}<span>${esc(b.riot)}</span></button>`:''}</div>`:''}
   </article>`;
 }
@@ -669,6 +704,63 @@ function render(){
   $('#offl').innerHTML=off.length?`<h3>オフライン（${off.length}）</h3>${off.map(b=>`<div class="orow"><span class="av" style="background:${avBg(b.user_id)}">${avHTML(b.user_id,b.display_name,b.avatar_url)}</span><span>${esc(b.display_name||'フレンド')}</span><span>${esc(b.updated_at?ago(b.updated_at):'')}${kickBtn(b)}</span></div>`).join('')}`:'';
 }
 
+/* ---------- 乗りたい！ ---------- */
+const nameOf=id=>{const b=list.find(x=>x.user_id===id);return b?(b.display_name||'フレンド'):'フレンド'};
+function joinHTML(b,mine){
+  const rs=reqs.filter(r=>r.host_id===b.user_id).sort((a,c)=>ms(a.created_at)-ms(c.created_at));
+  const names=rs.map(r=>esc(nameOf(r.requester_id)));
+  if(mine)return `<div class="join"><span class="who">${rs.length?`🙋 <b>${names.join('・')}</b> が乗りたいって！`:'まだ「乗りたい」はありません'}</span></div>`;
+  const did=user&&rs.some(r=>r.requester_id===user.id);
+  return `<div class="join"><span class="who">${rs.length?`<b>${rs.length}人</b>が乗りたい`:''}</span><button class="jbtn${did?' on':''}" type="button" ${did?`data-unjoin="${esc(b.user_id)}"`:`data-join="${esc(b.user_id)}"`}>${did?'乗りたい済み ✓':'🙋 乗りたい！'}</button></div>`;
+}
+async function fetchReqs(){
+  if(!sb||!room)return;
+  const {data,error}=await sb.from('join_requests').select('*').eq('room_id',room.id);
+  if(error){console.error('join_requests',error);return}
+  reqs=data||[];notifyReqs();render();
+}
+function notifyReqs(){
+  const keys=new Set(reqs.map(r=>r.host_id+':'+r.requester_id));
+  if(prevReqKeys&&user){
+    for(const r of reqs){
+      if(r.host_id!==user.id||prevReqKeys.has(r.host_id+':'+r.requester_id))continue;
+      const nm=nameOf(r.requester_id);toast(`🙋 ${nm} が乗りたいって！`);
+      if(pushOn()&&document.hidden){try{const n=new Notification(`${nm} が乗りたいって！`,{body:'あなたの募集に「乗りたい」が来ました',tag:'lobby-join-'+r.requester_id});n.onclick=()=>{window.focus();n.close()}}catch(e){}}
+    }
+  }
+  prevReqKeys=keys;
+}
+/* ---------- ルームチャット ---------- */
+const hm=t=>{const d=new Date(t);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+async function fetchMsgs(){
+  if(!sb||!room)return;
+  const {data,error}=await sb.from('room_messages').select('id,user_id,display_name,avatar_url,body,created_at').eq('room_id',room.id).order('created_at',{ascending:false}).limit(100);
+  if(error){console.error('room_messages',error);$('#msgs').innerHTML='<p class="none">チャットを読み込めませんでした</p>';return}
+  msgs=(data||[]).reverse();renderChat();
+}
+function renderChat(){
+  const box=$('#msgs');if(!box)return;
+  const near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  const canMod=isOwner()||amAdmin;
+  box.innerHTML=msgs.length?msgs.map(m=>{const mine=user&&m.user_id===user.id;
+    return `<div class="msg${mine?' mine':''}"><span class="av" style="background:${avBg(m.user_id)}">${avHTML(m.user_id,m.display_name,m.avatar_url)}</span>
+    <div><div class="mh"><b>${esc(m.display_name||'Player')}</b><time>${esc(hm(m.created_at))}</time></div><p>${esc(m.body)}</p></div>
+    ${mine||canMod?`<button class="mdel" type="button" data-mdel="${esc(m.id)}" title="このメッセージを消す">消す</button>`:'<span></span>'}</div>`}).join('')
+    :'<p class="none">まだメッセージはありません。「何時からやる？」など気軽にどうぞ</p>';
+  if(near)box.scrollTop=box.scrollHeight;
+}
+let sending=false;
+$('#chatf').addEventListener('submit',async e=>{
+  e.preventDefault();const body=$('#chatIn').value.trim();if(!body||sending)return;
+  if(DEMO){msgs.push({id:Date.now(),user_id:'me',display_name:'あなた',body,created_at:new Date().toISOString()});$('#chatIn').value='';renderChat();$('#msgs').scrollTop=1e9;return}
+  if(!sb||!room)return;
+  sending=true;$('#chatSend').disabled=true;
+  const {error}=await sb.from('room_messages').insert({room_id:room.id,user_id:user.id,body});
+  sending=false;$('#chatSend').disabled=false;
+  if(error){toast(/too fast/.test(error.message||'')?'少し待ってから送ってください':'送れませんでした：'+(error.message||''));return}
+  $('#chatIn').value='';await fetchMsgs();$('#msgs').scrollTop=$('#msgs').scrollHeight;
+});
+
 /* ---------- Supabase ---------- */
 async function fetchList(){
   if(!sb||!room)return;
@@ -676,6 +768,7 @@ async function fetchList(){
   if(error){console.error('statuses',error);live='err';toast('ボードを読み込めませんでした：'+(error.message||''));render();return}
   list=data||[];
   notifyTransitions();
+  fetchReqs();
   if(!list.length){await checkRoom();if(!room)return}
   const mine=list.find(b=>b.user_id===user.id);
   if(mine&&!loadedMine){loadedMine=true;me={state:eff(mine),game:mine.game||'VALORANT',mode:mine.mode||'ランク',need:Math.min(gameOf(mine.game).size-1,Math.max(1,+mine.need||1)),hours:+mine.hours||2,riot:mine.riot||me.riot,rank:mine.rank||me.rank,comment:mine.comment||''};fill()}
@@ -685,6 +778,10 @@ function subscribe(){
   if(chan){sb.removeChannel(chan);chan=null}
   live='connecting';
   chan=sb.channel('room-'+room.id).on('postgres_changes',{event:'*',schema:'public',table:'statuses',filter:'room_id=eq.'+room.id},()=>fetchList())
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'join_requests',filter:'room_id=eq.'+room.id},()=>fetchReqs())
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'join_requests'},()=>fetchReqs())
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'room_messages',filter:'room_id=eq.'+room.id},()=>fetchMsgs())
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'room_messages'},()=>fetchMsgs())
     .subscribe(st=>{live=st==='SUBSCRIBED'?'ok':st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'?'err':'connecting';if(!$('#v-app').hidden)render()});
 }
 async function loadRooms(){
@@ -697,7 +794,7 @@ async function openRoom(id){
   room=rooms.find(r=>r.id===id)||rooms[0]||null;
   if(!room){show('setup');$('#backRoom').hidden=true;if(lastErr){$('#createErr').textContent='ルームを読み込めませんでした：'+lastErr;lastErr=''}return}
   LS.set('room',room.id);$('#roomSel').value=room.id;$('#menuRoom').textContent=`ルーム：${room.name}`;
-  loadedMine=false;list=[];prevStates=null;hookOn=false;me.state='off';me.comment='';fill();
+  loadedMine=false;list=[];reqs=[];msgs=[];prevReqKeys=null;prevStates=null;hookOn=false;renderChat();fetchMsgs();me.state='off';me.comment='';fill();
   show('app');render();subscribe();await fetchList();
   await ensureMember();
   refreshHook();
@@ -740,7 +837,7 @@ async function ensureMember(){
 async function afterLogin(){
   const p=profile(user);
   $('#meAv').style.background=avBg(user.id);$('#meAv').innerHTML=avHTML(user.id,p.name,p.avatar);$('#meNm').textContent=p.name;
-  sb.rpc('is_admin').then(({data})=>{$('#mAdmin').hidden=data!==true});
+  sb.rpc('is_admin').then(({data})=>{amAdmin=data===true;$('#mAdmin').hidden=!amAdmin;renderChat()});
   sb.rpc('room_creation_open').then(({data,error})=>{const open=error?true:data===true;$('#createPanel').hidden=!open;
     document.querySelector('#v-setup .two').style.gridTemplateColumns=open?'':'minmax(0,1fr)';
     $('#setupLead').textContent=open?'ルームを作って招待リンクをフレンドに送るか、もらった招待コードで参加します。':'参加したいルームの招待リンクを開くか、もらった招待コードを入力してください。';
@@ -789,7 +886,7 @@ let fxT;addEventListener('resize',()=>{clearTimeout(fxT);fxT=setTimeout(makeFx,3
 /* ---------- 起動 ---------- */
 $('#stage').innerHTML=sample().slice(0,3).map(b=>cardHTML(b)).join('');
 (async()=>{
-  if(DEMO){user=null;room={id:'demo',name:'デモルーム',code:'DEMO'};list=sample();show('app');$('#roomBar').hidden=true;$('#live').hidden=false;render();return}
+  if(DEMO){user=null;room={id:'demo',name:'デモルーム',code:'DEMO'};list=sample();reqs=[{host_id:'s1',requester_id:'s3',created_at:new Date().toISOString()}];{const n=Date.now();msgs=[{id:1,user_id:'s1',display_name:'くろ',body:'22時からランク行く人おる？',created_at:new Date(n-9e5).toISOString()},{id:2,user_id:'s3',display_name:'たいが',body:'行けるで！乗りたい押した',created_at:new Date(n-6e5).toISOString()},{id:3,user_id:'s2',display_name:'もち',body:'Apexのほう誰かやらん？',created_at:new Date(n-2e5).toISOString()}]};renderChat();show('app');$('#roomBar').hidden=true;$('#live').hidden=false;render();return}
   if(!configured||!window.supabase){show('cfg');return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
   const {data:{session}}=await sb.auth.getSession();
@@ -801,11 +898,24 @@ $('#stage').innerHTML=sample().slice(0,3).map(b=>cardHTML(b)).join('');
 
 /* ---------- 操作 ---------- */
 $('#login').addEventListener('click',()=>{if(!sb){location.search='?demo';return}sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.href}})});
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   const st=e.target.closest('[data-st]');if(st&&!st.disabled){me.state=st.dataset.st;save();return}
   const k=e.target.closest('[data-k]');if(k){me[k.dataset.k]=JSON.parse(k.dataset.v);renderSide();return}
   const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
   const gf=e.target.closest('[data-gf]');if(gf){gfilter=gf.dataset.gf;render();return}
+  const jn=e.target.closest('[data-join]');
+  if(jn){if(DEMO){reqs.push({host_id:jn.dataset.join,requester_id:'me',created_at:new Date().toISOString()});user=user||{id:'me'};render();toast('乗りたいを送りました');return}
+    jn.disabled=true;const {data,error}=await sb.rpc('request_join',{target:room.id,host:jn.dataset.join});
+    if(error){jn.disabled=false;toast(/not recruiting/.test(error.message||'')?'この募集はもう終わっています':'送れませんでした：'+(error.message||''));return}
+    toast(data?`${nameOf(jn.dataset.join)} に「乗りたい」を送りました`:'もう送っています');fetchReqs();return}
+  const uj=e.target.closest('[data-unjoin]');
+  if(uj){if(DEMO){reqs=reqs.filter(r=>!(r.host_id===uj.dataset.unjoin&&r.requester_id==='me'));render();return}
+    await sb.rpc('cancel_join',{target:room.id,host:uj.dataset.unjoin});toast('「乗りたい」を取り消しました');fetchReqs();return}
+  const md=e.target.closest('[data-mdel]');
+  if(md){if(!window.confirm('このメッセージを消しますか？'))return;
+    if(DEMO){msgs=msgs.filter(m=>String(m.id)!==md.dataset.mdel);renderChat();return}
+    const {error}=await sb.from('room_messages').delete().eq('id',md.dataset.mdel);
+    if(error){toast('消せませんでした：'+(error.message||''));return}msgs=msgs.filter(m=>String(m.id)!==md.dataset.mdel);renderChat();return}
   const cp=e.target.closest('[data-copy]');if(cp){copyText(cp.dataset.copy,`${cp.dataset.copy} をコピーしました`);return}
   if(e.target.closest('[data-inv]'))$('#invite').click();
   if(!e.target.closest('.me'))$('#menu').hidden=true;
@@ -947,7 +1057,7 @@ $('#join').addEventListener('click',async()=>{
   if(error){console.error('join_room',error);$('#joinErr').textContent=/suspended/.test(error.message||'')?'このアカウントは利用停止中です':/cannot join/.test(error.message||'')?'このルームには参加できません':/invite/.test(error.message||'')?'招待コードが見つかりませんでした':'参加できませんでした：'+(error.message||'');return}
   LS.set('room',data);await loadRooms();await openRoom(data);toast('ルームに参加しました');
 });
-document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&sb&&room){await checkRoom();if(room)fetchList()}});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&sb&&room){await checkRoom();if(room){fetchList();fetchMsgs()}}});
 setInterval(()=>{if(sb&&room&&!document.hidden)checkRoom()},60000);
 setInterval(()=>{if(!$('#v-app').hidden&&!document.activeElement?.closest('.side')){if(sb&&room&&live!=='ok')fetchList();else render()}},30000);
 }
