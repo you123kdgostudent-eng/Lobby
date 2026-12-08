@@ -65,6 +65,9 @@ td.r,th.r{text-align:right}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .acts{display:flex;gap:6px;justify-content:flex-end}
 .reason{max-width:240px;overflow:hidden;text-overflow:ellipsis;color:var(--t2)}
+.seg{display:inline-flex;padding:3px;border:1px solid var(--line2);border-radius:10px;background:#fafaf8;gap:2px}
+.seg button{height:34px;padding:0 16px;border:0;border-radius:8px;background:none;font-weight:600;color:var(--t2);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--tx);color:#fff}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;z-index:9;white-space:nowrap}
 .updated{font-size:12px;color:var(--t3)}
 </style></head><body>
@@ -88,6 +91,10 @@ td.r,th.r{text-align:right}
 <div class="box"><h3>この7日間で遊ばれたゲーム</h3><div class="bars" id="games"></div></div>
 </div>
 
+<div class="box" style="margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+<div><h3 style="margin:0 0 4px">ルームを作れる人</h3><p class="muted" style="margin:0" id="openNote"></p></div>
+<div class="seg" id="openSeg"><button type="button" data-open="false">管理者だけ</button><button type="button" data-open="true">誰でも</button></div>
+</div>
 <div class="tabs" role="tablist">
 <button type="button" role="tab" data-tab="rooms" aria-selected="true">ルーム</button>
 <button type="button" role="tab" data-tab="users" aria-selected="false">ユーザー</button>
@@ -128,12 +135,18 @@ let sb=null,me=null,tab='rooms',data={rooms:[],users:[]};
 
 async function loadAll(){
   $('#reload').disabled=true;
-  const [o,r,u]=await Promise.all([sb.rpc('admin_overview'),sb.rpc('admin_rooms'),sb.rpc('admin_users')]);
+  const [o,r,u,st]=await Promise.all([sb.rpc('admin_overview'),sb.rpc('admin_rooms'),sb.rpc('admin_users'),sb.rpc('admin_settings')]);
+  renderSettings(st.error?null:st.data);
   $('#reload').disabled=false;
   if(o.error||r.error||u.error){toast('読み込めませんでした：'+((o.error||r.error||u.error).message||''));return}
   data={rooms:r.data||[],users:u.data||[]};
   renderOverview(o.data||{});renderTable();
   $('#updated').textContent='最終更新 '+fmt(new Date());
+}
+function renderSettings(st){
+  const open=st?st.rooms_open===true:null;
+  for(const b of document.querySelectorAll('[data-open]'))b.setAttribute('aria-pressed',String(open!==null&&String(open)===b.dataset.open));
+  $('#openNote').textContent=open===null?'設定を読み込めません（fix-010 のSQLを実行してください）':open?'ログインした人なら誰でも、1人5個までルームを作れます。':'あなた（管理者）だけがルームを作れます。ほかの人は招待リンクで参加するだけです。';
 }
 function renderOverview(o){
   const k=[['登録ユーザー',o.users,`この7日で +${o.users_7d||0}`],['7日以内にログイン',o.active_7d,''],['ルーム',o.rooms,`この7日で +${o.rooms_7d||0}`],['いまオンライン',o.online,''],['Discord通知を設定',o.webhooks,'ルーム数'],['BAN中',o.banned,'']];
@@ -164,6 +177,10 @@ function renderTable(){
 }
 
 document.addEventListener('click',async e=>{
+  const op=e.target.closest('[data-open]');
+  if(op){const v=op.dataset.open==='true';if(v&&!confirm('ログインした人なら誰でもルームを作れるようにしますか？'))return;
+    const {error}=await sb.rpc('admin_set_rooms_open',{open:v});if(error){toast('変更できませんでした：'+(error.message||''));return}
+    toast(v?'誰でもルームを作れるようにしました':'ルームを作れるのを管理者だけにしました');loadAll();return}
   const t=e.target.closest('[data-tab]');
   if(t){tab=t.dataset.tab;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b===t);renderTable();return}
   const c=e.target.closest('[data-copy]');

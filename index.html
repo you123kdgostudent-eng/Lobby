@@ -488,9 +488,9 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <section id="v-setup" hidden>
 <div class="setup">
 <h1>ルームを用意しましょう</h1>
-<p class="lead">ルームを作って招待リンクをフレンドに送るか、もらった招待コードで参加します。</p>
+<p class="lead" id="setupLead">ルームを作って招待リンクをフレンドに送るか、もらった招待コードで参加します。</p>
 <div class="two">
-<div class="panel"><div class="ph"><h2>ルームを作る</h2></div><div class="pb"><p>作った後に招待リンクをコピーして、Discordなどで送ってください。</p>
+<div class="panel" id="createPanel"><div class="ph"><h2>ルームを作る</h2></div><div class="pb"><p>作った後に招待リンクをコピーして、Discordなどで送ってください。</p>
 <label class="lbl" for="newName">ルーム名</label><input class="inp" id="newName" maxlength="40" placeholder="いつものメンツ"><label class="chk"><input type="checkbox" id="newAuto" checked>全員が抜けたら自動で削除する</label><button class="cta" id="create" type="button">ルームを作る</button><div class="err" id="createErr"></div></div></div>
 <div class="panel"><div class="ph"><h2>招待コードで参加</h2></div><div class="pb"><p>招待リンクを開いた場合は自動で参加します。コードだけ受け取った場合はこちら。</p>
 <label class="lbl" for="code">招待コード</label><input class="inp" id="code" maxlength="20" placeholder="A1B2C3D4E5" autocomplete="off" style="text-transform:uppercase"><button class="cta" id="join" type="button">参加する</button><div class="err" id="joinErr"></div></div></div>
@@ -734,6 +734,10 @@ async function afterLogin(){
   const p=profile(user);
   $('#meAv').style.background=avBg(user.id);$('#meAv').innerHTML=avHTML(user.id,p.name,p.avatar);$('#meNm').textContent=p.name;
   sb.rpc('is_admin').then(({data})=>{$('#mAdmin').hidden=data!==true});
+  sb.rpc('room_creation_open').then(({data,error})=>{const open=error?true:data===true;$('#createPanel').hidden=!open;
+    document.querySelector('#v-setup .two').style.gridTemplateColumns=open?'':'minmax(0,1fr)';
+    $('#setupLead').textContent=open?'ルームを作って招待リンクをフレンドに送るか、もらった招待コードで参加します。':'参加したいルームの招待リンクを開くか、もらった招待コードを入力してください。';
+    $('#mNew').textContent=open?'新しいルームを作る / 参加する':'ほかのルームに参加する'});
   const ban=await sb.rpc('is_site_banned');
   if(ban.data===true){show('setup');$('#backRoom').hidden=true;
     document.querySelector('#v-setup .setup').innerHTML='<h1>このアカウントは利用停止中です</h1><p class="lead">利用規約に反する使い方が確認されたため、このアカウントではLobbyを使えません。心当たりがない場合は、サイトの管理者に連絡してください。</p>';return}
@@ -927,7 +931,7 @@ $('#create').addEventListener('click',async()=>{
   if($('#create').disabled)return;$('#create').disabled=true;setTimeout(()=>$('#create').disabled=false,4000);
   const name=$('#newName').value.trim()||'ロビー';$('#createErr').textContent='';
   const {data,error}=await sb.rpc('create_room',{room_name:name,auto_del:$('#newAuto').checked});
-  if(error||!data?.length){console.error('create_room',error);$('#createErr').textContent=/suspended/.test(error?.message||'')?'このアカウントは利用停止中です':/room limit/.test(error?.message||'')?'ルームは1人5個まで作れます。使っていないルームを削除してから作ってください。':'作成できませんでした：'+(error?.message||'結果が空です');return}
+  if(error||!data?.length){console.error('create_room',error);$('#createErr').textContent=/creation closed/.test(error?.message||'')?'今は管理者だけがルームを作れます':/suspended/.test(error?.message||'')?'このアカウントは利用停止中です':/room limit/.test(error?.message||'')?'ルームは1人5個まで作れます。使っていないルームを削除してから作ってください。':'作成できませんでした：'+(error?.message||'結果が空です');return}
   LS.set('room',data[0].id);await loadRooms();await openRoom(data[0].id);toast('ルームを作りました。右上の「招待リンク」から送れます');
 });
 $('#join').addEventListener('click',async()=>{
