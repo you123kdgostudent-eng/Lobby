@@ -134,7 +134,7 @@ button,input{font:inherit;color:inherit}
 .me>button{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 4px;border-radius:9px;border:1px solid transparent;background:none;cursor:pointer}
 .me>button:hover{border-color:var(--bd)}
 .mav{width:28px;height:28px;flex:none;overflow:hidden;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0a0c10}
-.menu{position:absolute;right:0;top:44px;min-width:200px;background:var(--s2);border:1px solid var(--bd2);border-radius:12px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.5);z-index:10}
+.menu{position:absolute;right:0;top:44px;min-width:270px;background:var(--s2);border:1px solid var(--bd2);border-radius:12px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.5);z-index:10}
 .menu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:14px}
 .menu button:hover{background:var(--s3)}
 .menu .dng{color:var(--ac)}
@@ -169,6 +169,7 @@ button,input{font:inherit;color:inherit}
 @media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
 .two .pb p{color:var(--t2);font-size:14px;margin-bottom:16px}
 .two .inp{margin-bottom:12px}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--t2);margin:0 0 14px;cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--ac)}
 .err{color:var(--ac);font-size:13px;min-height:20px;margin-top:8px}
 .cfg{max-width:640px;margin:80px auto;padding:0 16px}
 .cfg code{background:var(--s2);padding:2px 6px;border-radius:6px;font-size:13px}
@@ -183,7 +184,7 @@ button,input{font:inherit;color:inherit}
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mOut">ログアウト</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mOut">ログアウト</button></div></div>
 </div>
 </div></header>
 
@@ -207,7 +208,7 @@ button,input{font:inherit;color:inherit}
 <p class="lead">ルームを作って招待リンクをフレンドに送るか、もらった招待コードで参加します。</p>
 <div class="two">
 <div class="panel"><div class="ph"><h2>ルームを作る</h2></div><div class="pb"><p>作った後に招待リンクをコピーして、Discordなどで送ってください。</p>
-<label class="lbl" for="newName">ルーム名</label><input class="inp" id="newName" maxlength="40" placeholder="いつものメンツ"><button class="cta" id="create" type="button">ルームを作る</button><div class="err" id="createErr"></div></div></div>
+<label class="lbl" for="newName">ルーム名</label><input class="inp" id="newName" maxlength="40" placeholder="いつものメンツ"><label class="chk"><input type="checkbox" id="newAuto" checked>全員が抜けたら自動で削除する</label><button class="cta" id="create" type="button">ルームを作る</button><div class="err" id="createErr"></div></div></div>
 <div class="panel"><div class="ph"><h2>招待コードで参加</h2></div><div class="pb"><p>招待リンクを開いた場合は自動で参加します。コードだけ受け取った場合はこちら。</p>
 <label class="lbl" for="code">招待コード</label><input class="inp" id="code" maxlength="20" placeholder="A1B2C3D4E5" autocomplete="off" style="text-transform:uppercase"><button class="cta" id="join" type="button">参加する</button><div class="err" id="joinErr"></div></div></div>
 </div>
@@ -344,6 +345,7 @@ async function fetchList(){
   const {data,error}=await sb.from('statuses').select('*').eq('room_id',room.id);
   if(error){console.error('statuses',error);live='err';toast('ボードを読み込めませんでした：'+(error.message||''));render();return}
   list=data||[];
+  if(!list.length){await checkRoom();if(!room)return}
   const mine=list.find(b=>b.user_id===user.id);
   if(mine&&!loadedMine){loadedMine=true;me={state:eff(mine),mode:MODES.includes(mine.mode)?mine.mode:'ランク',need:Math.min(4,Math.max(1,+mine.need||1)),hours:+mine.hours||2,riot:mine.riot||me.riot,rank:mine.rank||me.rank,comment:mine.comment||''};fill()}
   render();
@@ -355,7 +357,7 @@ function subscribe(){
     .subscribe(st=>{live=st==='SUBSCRIBED'?'ok':st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'?'err':'connecting';if(!$('#v-app').hidden)render()});
 }
 async function loadRooms(){
-  const {data,error}=await sb.from('rooms').select('id,name,code,created_by,created_at').order('created_at');
+  const {data,error}=await sb.from('rooms').select('id,name,code,created_by,created_at,auto_delete').order('created_at');
   if(error){console.error('rooms',error);lastErr=error.message||String(error)}
   rooms=error?[]:(data||[]);
   $('#roomSel').innerHTML=rooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
@@ -439,22 +441,46 @@ for(const [id,key] of [['#riot','riot'],['#rank','rank'],['#com','comment']])$(i
 $('#save').addEventListener('click',()=>{if(me.state==='off')me.state='lfg';save()});
 $('#invite').addEventListener('click',()=>{if(room)copyText(`${location.origin}${location.pathname}?join=${room.code}`,'招待リンクをコピーしました。フレンドに送ってください')});
 $('#roomSel').addEventListener('change',e=>openRoom(e.target.value));
-$('#meBtn').addEventListener('click',()=>{const m=$('#menu');m.hidden=!m.hidden;$('#meBtn').setAttribute('aria-expanded',String(!m.hidden));$('#mLeave').hidden=!room});
+$('#meBtn').addEventListener('click',()=>{const m=$('#menu');m.hidden=!m.hidden;$('#meBtn').setAttribute('aria-expanded',String(!m.hidden));$('#mLeave').hidden=!room;renderOwner()});
 $('#mOut').addEventListener('click',async()=>{await sb?.auth.signOut();location.href=location.pathname});
 $('#mNew').addEventListener('click',()=>{$('#menu').hidden=true;show('setup');$('#backRoom').hidden=!room});
 $('#backRoom').addEventListener('click',()=>show('app'));
 $('#mLeave').addEventListener('click',async()=>{
   $('#menu').hidden=true;if(!room||!sb)return;
-  if(!window.confirm(`「${room.name}」から抜けますか？`))return;
+  const last=list.filter(b=>b.user_id!==user.id).length===0;
+  if(!window.confirm(`「${room.name}」から抜けますか？`+(last&&room.auto_delete!==false?'\nあなたが最後のメンバーなので、ルームも削除されます。':last?'\nあなたが最後のメンバーです。ルームは残りますが、招待コードがないと戻れません。':'')))return;
   await sb.from('statuses').delete().eq('room_id',room.id).eq('user_id',user.id);
   const {error}=await sb.from('room_members').delete().eq('room_id',room.id).eq('user_id',user.id);
   if(error){toast('抜けられませんでした');return}
   LS.set('room','');await loadRooms();await openRoom(null);
 });
+function renderOwner(){
+  const own=!!(room&&user&&room.created_by===user.id);$('#ownerBox').hidden=!own;
+  if(own)$('#mAuto').textContent=`全員が抜けたら自動削除：${room.auto_delete===false?'オフ':'オン'}`;
+}
+async function checkRoom(){
+  if(!sb||!room)return;const cur=room.id;
+  await loadRooms();
+  if(!rooms.find(r=>r.id===cur)){toast('このルームは削除されたか、メンバーではなくなりました');LS.set('room','');await openRoom(null)}
+  else{room=rooms.find(r=>r.id===cur);renderOwner()}
+}
+$('#mAuto').addEventListener('click',async()=>{
+  if(!room)return;const next=room.auto_delete===false;
+  const {error}=await sb.rpc('set_room_auto_delete',{target:room.id,enabled:next});
+  if(error){console.error(error);toast('変更できませんでした：'+(error.message||''));return}
+  room.auto_delete=next;renderOwner();toast(next?'全員が抜けたら自動で削除します':'全員が抜けてもルームを残します');
+});
+$('#mDel').addEventListener('click',async()=>{
+  $('#menu').hidden=true;if(!room)return;
+  if(!window.confirm(`「${room.name}」を削除しますか？\nメンバー全員のステータスも消えて、元に戻せません。`))return;
+  const {error}=await sb.rpc('delete_room',{target:room.id});
+  if(error){console.error(error);toast('削除できませんでした：'+(error.message||''));return}
+  toast('ルームを削除しました');LS.set('room','');await loadRooms();await openRoom(null);
+});
 $('#create').addEventListener('click',async()=>{
   if($('#create').disabled)return;$('#create').disabled=true;setTimeout(()=>$('#create').disabled=false,4000);
   const name=$('#newName').value.trim()||'ロビー';$('#createErr').textContent='';
-  const {data,error}=await sb.rpc('create_room',{room_name:name});
+  const {data,error}=await sb.rpc('create_room',{room_name:name,auto_del:$('#newAuto').checked});
   if(error||!data?.length){console.error('create_room',error);$('#createErr').textContent='作成できませんでした：'+(error?.message||'結果が空です');return}
   LS.set('room',data[0].id);await loadRooms();await openRoom(data[0].id);toast('ルームを作りました。右上の「招待リンク」から送れます');
 });
@@ -464,7 +490,8 @@ $('#join').addEventListener('click',async()=>{
   if(error){console.error('join_room',error);$('#joinErr').textContent=/invite/.test(error.message||'')?'招待コードが見つかりませんでした':'参加できませんでした：'+(error.message||'');return}
   LS.set('room',data);await loadRooms();await openRoom(data);toast('ルームに参加しました');
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb&&room)fetchList()});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&sb&&room){await checkRoom();if(room)fetchList()}});
+setInterval(()=>{if(sb&&room&&!document.hidden)checkRoom()},60000);
 setInterval(()=>{if(!$('#v-app').hidden&&!document.activeElement?.closest('.side')){if(sb&&room&&live!=='ok')fetchList();else render()}},30000);
 }
 </script>
