@@ -211,7 +211,7 @@ function renderTable(){
     html=`<thead><tr><th>ユーザー</th><th>登録</th><th>最終ログイン</th><th class="r">作ったルーム</th><th class="r">参加ルーム</th><th>状態</th>${tab==='bans'?'<th>理由</th>':''}<th></th></tr></thead><tbody>`+
       rows.map(u=>`<tr><td>${who(u.name,u.avatar_url)}</td><td class="tn">${esc(fmt(u.created_at))}</td><td class="tn">${esc(ago(u.last_sign_in_at))}</td><td class="r tn">${esc(u.rooms_created)}</td><td class="r tn">${esc(u.rooms_joined)}</td>
       <td>${u.is_admin?'<span class="pill dark">管理者</span>':u.banned?'<span class="pill red">BAN中</span>':'<span class="pill">通常</span>'}</td>${tab==='bans'?`<td class="reason" title="${esc(u.ban_reason)}">${esc(u.ban_reason||'')}</td>`:''}
-      <td><div class="acts">${u.is_admin?'':u.banned?`<button class="btn sm" data-unban="${esc(u.id)}" data-name="${esc(u.name)}" type="button">解除</button>`:`<button class="btn sm red" data-ban="${esc(u.id)}" data-name="${esc(u.name)}" data-rooms="${esc(u.rooms_created)}" type="button">BAN</button>`}</div></td></tr>`).join('')+'</tbody>';
+      <td><div class="acts">${u.is_admin?'':u.banned?`<button class="btn sm" data-unban="${esc(u.id)}" data-name="${esc(u.name)}" type="button">解除</button>`:`<button class="btn sm" data-deluser="${esc(u.id)}" data-name="${esc(u.name)}" type="button">データ削除</button><button class="btn sm red" data-ban="${esc(u.id)}" data-name="${esc(u.name)}" data-rooms="${esc(u.rooms_created)}" type="button">BAN</button>`}</div></td></tr>`).join('')+'</tbody>';
   }
   $('#tbl').innerHTML=n?html:`<tbody><tr><td class="muted" style="padding:28px;text-align:center">該当するものはありません</td></tr></tbody>`;
   $('#count').textContent=`${n}件`;
@@ -222,6 +222,10 @@ document.addEventListener('click',async e=>{
   if(op){const v=op.dataset.open==='true';if(v&&!confirm('ログインした人なら誰でもルームを作れるようにしますか？'))return;
     const {error}=await sb.rpc('admin_set_rooms_open',{open:v});if(error){toast('変更できませんでした：'+(error.message||''));return}
     toast(v?'誰でもルームを作れるようにしました':'ルームを作れるのを管理者だけにしました');loadAll();return}
+  const du=e.target.closest('[data-deluser]');
+  if(du){if(!confirm(`${du.dataset.name} のデータを削除しますか？\nステータス・参加しているルーム・作ったルーム・メッセージがすべて消え、元に戻せません（Discordのアカウントは消えません）。\n迷惑な人を締め出したいときは、削除ではなくBANを使ってください。`))return;
+    const {error}=await sb.rpc('admin_delete_user',{target:du.dataset.deluser});
+    if(error){toast('削除できませんでした：'+(error.message||''));return}toast(`${du.dataset.name} のデータを削除しました`);loadAll();return}
   const rs=e.target.closest('[data-resolve]');
   if(rs){const done=rs.dataset.done==='1';const {error}=await sb.rpc('admin_resolve_report',{rid:+rs.dataset.resolve,done});
     if(error){toast('変更できませんでした：'+(error.message||''));return}

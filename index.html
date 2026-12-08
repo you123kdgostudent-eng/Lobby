@@ -540,7 +540,7 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mChat"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mReport">通報・お問い合わせ</button><a class="mlink" href="terms.html">利用規約・プライバシー</a><button type="button" id="mOut">ログアウト</button><hr><button type="button" id="mDelAcc" class="dng">アカウントを削除する</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mChat"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mReport">通報・お問い合わせ</button><a class="mlink" href="terms.html">利用規約・プライバシー</a><button type="button" id="mOut">ログアウト</button></div></div>
 </div>
 </div></header>
 
@@ -1121,14 +1121,6 @@ $('#repSend').addEventListener('click',async()=>{
   $('#repSend').disabled=false;
   if(error){$('#repErr').textContent=/too many/.test(error.message||'')?'送りすぎです。少し時間をおいてください':'送れませんでした：'+(error.message||'');return}
   $('#repModal').hidden=true;toast(kind==='user'||kind==='message'?'通報しました。ありがとう！':'送信しました。ありがとう！');
-});
-$('#mDelAcc').addEventListener('click',async()=>{
-  $('#menu').hidden=true;if(!sb)return;
-  const t=window.prompt('Lobbyのアカウントを削除すると、ステータス・参加しているルーム・作ったルーム・メッセージがすべて消え、元に戻せません。\n（Discordのアカウントは消えません）\n本当に削除するなら「削除」と入力してください。','');
-  if(t===null)return;if(t.trim()!=='削除'){toast('「削除」と入力されなかったので、取り消しました');return}
-  const {error}=await sb.rpc('delete_my_account');
-  if(error){toast(/admin cannot/.test(error.message||'')?'管理者のアカウントはここからは削除できません':'削除できませんでした：'+(error.message||''));return}
-  await sb.auth.signOut();alert('アカウントを削除しました。ご利用ありがとうございました。');location.href=location.pathname;
 });
 document.addEventListener('click',async e=>{
   const rk=e.target.closest('[data-rk]');
