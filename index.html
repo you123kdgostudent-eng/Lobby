@@ -279,6 +279,9 @@ html[data-season^=mono] .modal{background:var(--scrim)}
 .jbtn.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .jbtn:disabled{opacity:.6;cursor:default}
 .jlist{display:grid;gap:6px}
+.jdone{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2);font-weight:600;min-width:0}
+.jdone b{color:var(--tx)}
+.jtag{flex:none;padding:3px 10px;border-radius:999px;background:var(--tx);color:var(--bg,#fff);font-size:12px;font-weight:800}
 .jok{font-size:13px;color:var(--t2);font-weight:600}
 .jok b{color:var(--tx)}
 .jrow{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;border-radius:12px;background:var(--acs,rgba(255,77,79,.08))}
@@ -655,7 +658,7 @@ function cardHTML(b,isPrev){
    <span class="when">${isPrev?'':esc(b.updated_at?ago(b.updated_at):'')}${isPrev?'':kickBtn(b)}</span></div>
    ${s==='lfg'?`<div class="party"><div class="slots">${Array.from({length:G.size},(_,i)=>`<i class="${i<G.size-need?'f':'o'}"></i>`).join('')}</div><span><b class="tn">${need}</b> 人募集</span></div>`:''}
    ${s!=='off'?`<div class="meta"><span class="tag gtag">${esc(gShort(G.name))}</span>${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>${b.comment?`<p class="com">${esc(b.comment)}</p>`:''}`:''}
-   ${!isPrev&&s==='lfg'?joinHTML(b,mine):''}
+   ${!isPrev&&s==='lfg'?joinHTML(b,mine):''}${!isPrev&&s==='playing'?doneHTML(b):''}
    ${s!=='off'?`<div class="cf"><div class="ttl"><div class="tr"><i style="width:${Math.round(rem/total*100)}%"></i></div><small class="tn">${esc(left(b.until))}</small></div>${b.riot?`<button class="cp" type="button" data-copy="${esc(b.riot)}" title="Riot IDをコピー">${COPY}<span>${esc(b.riot)}</span></button>`:''}</div>`:''}
   </article>`;
 }
@@ -731,6 +734,11 @@ function joinHTML(b,mine){
     :st(my)==='no'?`<button class="jbtn" type="button" disabled>今回は見送り</button>`
     :`<button class="jbtn on" type="button" data-unjoin="${esc(b.user_id)}" title="押すと取り消せます">返事待ち…</button>`;
   return `<div class="join"><span class="who">${live.length?`<b>${live.length}人</b>が乗りたい`:''}</span>${btn}</div>`;
+}
+function doneHTML(b){
+  const ok=reqs.filter(r=>r.host_id===b.user_id&&r.status==='ok');
+  if(!ok.length)return '';
+  return `<div class="jdone"><span class="jtag">締め切り</span><span><b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とプレイ中</span></div>`;
 }
 async function fetchReqs(){
   if(!sb||!room)return;
