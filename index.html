@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<script>/* 季節テーマ：ここを書き換えると変わる（match / mono-winter / monodark / mono / sitcom / winter / spring / summer / autumn / なしは ""） */document.documentElement.dataset.season="match"</script><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* 季節テーマ：ここを書き換えると変わる（match / mono-winter / monodark / mono / sitcom / winter / spring / summer / autumn / なしは ""） */document.documentElement.dataset.season="match";if(/Windows/i.test(navigator.userAgent))document.documentElement.classList.add("win")</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobby — ゲーム募集ボード</title>
 <meta name="description" content="フレンドの募集状況がリアルタイムでわかる、ゲームの募集ボード（VALORANT・Apex・OWなど）">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='6' fill='%23ff4d4f'/%3E%3Ctext x='12' y='17.2' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='15' fill='%230a0c10'%3ES%3C/text%3E%3C/svg%3E">
@@ -270,6 +270,13 @@ html[data-season^=mono] .land h1 span{color:var(--ac)}
 html[data-season^=mono] .login{background:var(--tx);color:var(--onink);border-radius:10px;box-shadow:3px 3px 0 var(--ac)}
 html[data-season^=mono] .login svg{stroke:var(--onink)}
 html[data-season^=mono] .modal{background:var(--scrim)}
+/* ===== Windows用の調整（文字と線をくっきり） ===== */
+html.win body{font-family:"Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif}
+html.win[data-season=match] body,html.win[data-season=match] .logo,html.win[data-season=match] h1,html.win[data-season=match] .nm,html.win[data-season=match] .stat .v,html.win[data-season=match] .ph h2{font-family:"Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif}
+html.win[data-season=match] body{font-weight:500}
+html.win[data-season=match] h1,html.win[data-season=match] .logo,html.win[data-season=match] .nm,html.win[data-season=match] .stat .v{font-weight:700}
+html.win[data-season=match] .sts button{border-width:1px}
+html.win[data-season=match] .party .slots i.o{border-width:2px}
 /* ===== マッチングアプリ風 ===== */
 html[data-season=match]{color-scheme:light;--bg:#f4f4f7;--s1:#ffffff;--s2:#f4f4f7;--s3:#ebebf0;--bd:#e6e6ec;--bd2:#d5d5de;--tx:#22222a;--t2:#5a5a66;--t3:#8c8c98;--ac:#ff5a76;--acb:#ff5a76;--acs:rgba(255,90,118,.06);--ok:#22c3a6;--busy:#ffad33;--off:#c5c5cf;--hdr:rgba(255,255,255,.92);--av0:#ffb3c1;--av1:#9fd8cf;--av2:#b9b5f5;--av3:#ffd29a}
 html[data-season=match] body{background:var(--bg);font-family:"M PLUS Rounded 1c","Noto Sans JP",system-ui,sans-serif;font-weight:500}
