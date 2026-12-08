@@ -105,6 +105,12 @@ grant  execute on function public.create_room(text) to authenticated;
 grant  execute on function public.join_room(text)   to authenticated;
 grant  execute on function public.is_member(uuid)   to authenticated;
 
+-- テーブルをサイトから使えるようにする（Supabaseの新しいプロジェクトでは自動で付かないことがあるため明示）
+grant usage on schema public to authenticated;
+grant select, delete                 on public.room_members to authenticated;
+grant select                         on public.rooms        to authenticated;
+grant select, insert, update, delete on public.statuses     to authenticated;
+
 -- ステータスの変更をリアルタイム配信する
 do $$
 begin

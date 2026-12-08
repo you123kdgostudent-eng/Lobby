@@ -133,14 +133,15 @@ button,input{font:inherit;color:inherit}
 .me{display:flex;align-items:center;gap:8px;position:relative}
 .me>button{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 4px;border-radius:9px;border:1px solid transparent;background:none;cursor:pointer}
 .me>button:hover{border-color:var(--bd)}
-.mav{width:28px;height:28px;border-radius:8px;object-fit:cover;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0a0c10}
+.mav{width:28px;height:28px;flex:none;overflow:hidden;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0a0c10}
 .menu{position:absolute;right:0;top:44px;min-width:200px;background:var(--s2);border:1px solid var(--bd2);border-radius:12px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.5);z-index:10}
 .menu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:14px}
 .menu button:hover{background:var(--s3)}
 .menu .dng{color:var(--ac)}
 .menu hr{border:0;border-top:1px solid var(--bd);margin:6px 0}
 .menu small{display:block;padding:6px 12px;color:var(--t3);font-size:12px}
-.av img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.av img,.mav img{display:block;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.av{overflow:visible}.av img{border-radius:inherit}
 @media(max-width:700px){.hide-s,.live span{display:none}.rsel{max-width:130px}}
 
 /* ランディング */
@@ -264,7 +265,7 @@ const DEMO=params.has('demo');
 const CFG=window.LOBBY_CONFIG||{};
 const configured=CFG.supabaseUrl&&!/YOUR-PROJECT/.test(CFG.supabaseUrl)&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseAnonKey);
 
-let sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
+let lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
 let me={state:'off',mode:'ランク',need:1,hours:2,riot:LS.get('riot')||'',rank:LS.get('rank')||'',comment:''};
 
 /* ---------- 共通 ---------- */
@@ -341,7 +342,7 @@ function render(){
 async function fetchList(){
   if(!sb||!room)return;
   const {data,error}=await sb.from('statuses').select('*').eq('room_id',room.id);
-  if(error){live='err';render();return}
+  if(error){console.error('statuses',error);live='err';toast('ボードを読み込めませんでした：'+(error.message||''));render();return}
   list=data||[];
   const mine=list.find(b=>b.user_id===user.id);
   if(mine&&!loadedMine){loadedMine=true;me={state:eff(mine),mode:MODES.includes(mine.mode)?mine.mode:'ランク',need:Math.min(4,Math.max(1,+mine.need||1)),hours:+mine.hours||2,riot:mine.riot||me.riot,rank:mine.rank||me.rank,comment:mine.comment||''};fill()}
@@ -355,12 +356,13 @@ function subscribe(){
 }
 async function loadRooms(){
   const {data,error}=await sb.from('rooms').select('id,name,code,created_by,created_at').order('created_at');
+  if(error){console.error('rooms',error);lastErr=error.message||String(error)}
   rooms=error?[]:(data||[]);
   $('#roomSel').innerHTML=rooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
 }
 async function openRoom(id){
   room=rooms.find(r=>r.id===id)||rooms[0]||null;
-  if(!room){show('setup');$('#backRoom').hidden=true;return}
+  if(!room){show('setup');$('#backRoom').hidden=true;if(lastErr){$('#createErr').textContent='ルームを読み込めませんでした：'+lastErr;lastErr=''}return}
   LS.set('room',room.id);$('#roomSel').value=room.id;$('#menuRoom').textContent=`ルーム：${room.name}`;
   loadedMine=false;list=[];me.state='off';me.comment='';fill();
   show('app');render();subscribe();await fetchList();
@@ -388,7 +390,7 @@ async function save(){
   busy=true;$('#save').disabled=true;
   const {error}=await sb.from('statuses').upsert(row,{onConflict:'room_id,user_id'});
   busy=false;$('#save').disabled=false;
-  if(error){toast('保存できませんでした。もう一度お試しください');return}
+  if(error){console.error('save',error);toast('保存できませんでした：'+(error.message||''));return}
   toast(me.state==='off'?'オフラインにしました':`「${ST[me.state][0]}」で公開しました`);
   await fetchList();
 }
@@ -435,15 +437,16 @@ $('#mLeave').addEventListener('click',async()=>{
   LS.set('room','');await loadRooms();await openRoom(null);
 });
 $('#create').addEventListener('click',async()=>{
+  if($('#create').disabled)return;$('#create').disabled=true;setTimeout(()=>$('#create').disabled=false,4000);
   const name=$('#newName').value.trim()||'ロビー';$('#createErr').textContent='';
   const {data,error}=await sb.rpc('create_room',{room_name:name});
-  if(error||!data?.length){$('#createErr').textContent='作成できませんでした';return}
+  if(error||!data?.length){console.error('create_room',error);$('#createErr').textContent='作成できませんでした：'+(error?.message||'結果が空です');return}
   LS.set('room',data[0].id);await loadRooms();await openRoom(data[0].id);toast('ルームを作りました。右上の「招待リンク」から送れます');
 });
 $('#join').addEventListener('click',async()=>{
   const code=$('#code').value.trim();$('#joinErr').textContent='';if(!code)return;
   const {data,error}=await sb.rpc('join_room',{invite_code:code});
-  if(error){$('#joinErr').textContent='招待コードが見つかりませんでした';return}
+  if(error){console.error('join_room',error);$('#joinErr').textContent=/invite/.test(error.message||'')?'招待コードが見つかりませんでした':'参加できませんでした：'+(error.message||'');return}
   LS.set('room',data);await loadRooms();await openRoom(data);toast('ルームに参加しました');
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb&&room)fetchList()});
