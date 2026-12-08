@@ -24,7 +24,8 @@ create table if not exists public.statuses (
   display_name  text not null default '' check (char_length(display_name) <= 40),
   avatar_url    text check (avatar_url is null or avatar_url like 'https://%'),
   state         text not null default 'off' check (state in ('lfg','free','playing','off')),
-  mode          text not null default 'ランク' check (mode in ('ランク','アンレート','スイフト','カスタム','なんでも')),
+  game          text not null default 'VALORANT' constraint statuses_game_check check (char_length(game) between 1 and 30),
+  mode          text not null default 'ランク' constraint statuses_mode_check check (char_length(mode) between 1 and 20),
   need          smallint not null default 1 check (need between 1 and 4),
   hours         numeric(3,1) not null default 2 check (hours in (0.5, 1, 2, 4)),
   riot          text not null default '' check (char_length(riot) <= 40),
@@ -315,8 +316,8 @@ declare
 begin
   -- 通知するのは「募集中」と「今ヒマ」だけ
   if new.state not in ('lfg', 'free') or new.until <= now() then return null; end if;
-  -- 同じ状態のまま内容を直しただけなら送らない（今ヒマ→募集中のような切り替えは送る）
-  if tg_op = 'UPDATE' and old.state = new.state and old.until > now() then return null; end if;
+  -- 同じ状態のまま内容を直しただけなら送らない（今ヒマ→募集中のような切り替えや、ゲームを変えたときは送る）
+  if tg_op = 'UPDATE' and old.state = new.state and old.until > now() and old.game = new.game then return null; end if;
 
   select w.url, w.site_url into hook, site from public.room_webhooks w where w.room_id = new.room_id;
   if hook is null then return null; end if;
@@ -329,18 +330,18 @@ begin
     on conflict (room_id, user_id) do update set last_at = now();
 
   who := coalesce(nullif(new.display_name, ''), 'だれか');
+  if new.game <> 'なんでも' then parts := array_append(parts, new.game); end if;
+  if new.mode <> 'なんでも' then parts := array_append(parts, new.mode); end if;
   if new.state = 'lfg' then
-    parts := array_append(parts, new.mode);
     parts := array_append(parts, 'あと' || new.need || '人');
     if coalesce(new.rank, '') <> '' then parts := array_append(parts, new.rank); end if;
     msg := '🔴 **' || who || '** が募集中｜' || array_to_string(parts, '・');
   else
-    parts := array_append(parts, new.mode);
     if coalesce(new.rank, '') <> '' then parts := array_append(parts, new.rank); end if;
-    msg := '🟢 **' || who || '** が今ヒマ｜誘ってくれたら行けます（' || array_to_string(parts, '・') || '）';
+    msg := '🟢 **' || who || '** が今ヒマ｜誘ってくれたら行けます' || case when array_length(parts, 1) > 0 then '（' || array_to_string(parts, '・') || '）' else '' end;
   end if;
   if coalesce(new.comment, '') <> '' then msg := msg || chr(10) || '「' || new.comment || '」'; end if;
-  if coalesce(new.riot, '') <> '' then msg := msg || chr(10) || 'Riot ID：`' || replace(new.riot, '`', '') || '`'; end if;
+  if coalesce(new.riot, '') <> '' then msg := msg || chr(10) || 'ID：`' || replace(new.riot, '`', '') || '`'; end if;
   if site is not null then msg := msg || chr(10) || site; end if;
 
   perform public.post_discord(hook, msg);
