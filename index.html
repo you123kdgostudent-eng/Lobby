@@ -151,7 +151,7 @@ button,input{font:inherit;color:inherit}
 .land h1{font-size:clamp(34px,5vw,54px);font-weight:700;letter-spacing:-.03em;line-height:1.1}
 .land h1 span{color:var(--ac)}
 .land .lead{color:var(--t2);font-size:17px;margin:18px 0 28px;max-width:34em}
-.login{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border-radius:12px;border:0;background:#5865f2;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+.login{vertical-align:middle;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border-radius:12px;border:0;background:#5865f2;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
 .login:hover{filter:brightness(1.08)}
 .login svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2}
 .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px;padding-top:28px;border-top:1px solid var(--bd)}
@@ -184,13 +184,14 @@ button,input{font:inherit;color:inherit}
 <header class="top"><div class="in">
 <div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#ff4d4f"/><path d="M7 7l5 10 5-10" fill="none" stroke="#0a0c10" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby<span>ゲーム募集ボード</span></div>
 <div class="tr8">
+<a class="btn2" href="guide.html"><span>使い方</span></a>
 <div class="live" id="live" hidden><i></i><span></span></div>
 <div class="tr8" id="roomBar" hidden>
 <select class="rsel" id="roomSel" aria-label="ルーム"></select>
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mOut">ログアウト</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mGuide">使い方</button><button type="button" id="mOut">ログアウト</button></div></div>
 </div>
 </div></header>
 
@@ -201,6 +202,7 @@ button,input{font:inherit;color:inherit}
 <h1>フレンドの<span>募集</span>が、<br>ひと目でわかる。</h1>
 <p class="lead">「今募集中」「今ヒマ」をワンクリックで共有。VALORANT・Apex・OWなどゲームごとに、パーティの空き枠、ランク帯、IDまでロビーに並びます。招待リンクを持っているフレンドだけが入れます。</p>
 <button class="login" id="login" type="button"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Discordでログイン</button>
+<a class="btn2" href="guide.html" style="height:52px;padding:0 20px;margin-left:8px;font-size:15px;vertical-align:middle">使い方を見る</a>
 <div class="feats"><div><b>ワンクリック</b><p>状態ボタンを押せば、すぐフレンドの画面に出ます</p></div><div><b>自動でオフ</b><p>決めた時間が過ぎると勝手にオフラインに戻ります</p></div><div><b>招待制</b><p>ルームのメンバーにしか見えません</p></div></div>
 </div>
 <div class="stage" id="stage" aria-hidden="true"></div>
@@ -514,6 +516,7 @@ $('#save').addEventListener('click',()=>{if(me.state==='off')me.state='lfg';save
 $('#invite').addEventListener('click',()=>{if(room)copyText(`${location.origin}${location.pathname}?join=${room.code}`,'招待リンクをコピーしました。フレンドに送ってください')});
 $('#roomSel').addEventListener('change',e=>openRoom(e.target.value));
 $('#meBtn').addEventListener('click',()=>{const m=$('#menu');m.hidden=!m.hidden;$('#meBtn').setAttribute('aria-expanded',String(!m.hidden));$('#mLeave').hidden=!room;renderOwner();renderPush()});
+$('#mGuide').addEventListener('click',()=>{location.href='guide.html'});
 $('#mOut').addEventListener('click',async()=>{await sb?.auth.signOut();location.href=location.pathname});
 $('#mNew').addEventListener('click',()=>{$('#menu').hidden=true;show('setup');$('#backRoom').hidden=!room});
 $('#backRoom').addEventListener('click',()=>show('app'));

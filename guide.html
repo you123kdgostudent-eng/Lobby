@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>使い方 — Lobby ゲーム募集ボード</title>
+<meta name="description" content="Lobby（ゲーム募集ボード）の使い方">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='6' fill='%23ff4d4f'/%3E%3Cpath d='M7 7l5 10 5-10' fill='none' stroke='%230a0c10' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0c10;--s1:#111419;--s2:#171b22;--s3:#1e232c;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.12);--tx:#eceef1;--t2:#9aa2ae;--t3:#6b7380;--ac:#ff4d4f;--ok:#34d399;--busy:#f5b544;--off:#4b5260}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.75 Inter,"Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--tx)}
+.top{position:sticky;top:0;z-index:5;background:rgba(10,12,16,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--bd)}
+.top .in{max-width:860px;margin:0 auto;height:60px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;text-decoration:none;color:var(--tx)}
+.logo svg{width:24px;height:24px}
+.logo span{color:var(--t3);font-weight:500;font-size:14px;padding-left:10px;border-left:1px solid var(--bd2)}
+.btn{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:9px;background:var(--tx);color:var(--bg);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:clamp(28px,4vw,38px);letter-spacing:-.02em;line-height:1.2;margin:0 0 12px}
+.lead{color:var(--t2);font-size:17px;margin:0 0 20px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 40px}
+nav.toc a{font-size:13px;color:var(--t2);text-decoration:none;padding:6px 12px;border:1px solid var(--bd);border-radius:999px;background:var(--s1)}
+nav.toc a:hover{color:var(--tx);border-color:var(--bd2)}
+section{padding:28px 0;border-top:1px solid var(--bd);scroll-margin-top:72px}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-left:22px}li{margin:4px 0}
+b{font-weight:600}
+code{background:var(--s2);border:1px solid var(--bd);padding:1px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+.tw{overflow-x:auto;margin:0 0 14px;border:1px solid var(--bd);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--bd);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--t2);background:var(--s1)}
+tr:last-child td{border-bottom:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.ex{background:var(--s1);border:1px solid var(--bd);border-left:3px solid var(--ac);border-radius:10px;padding:12px 16px;margin:0 0 14px;font-size:15px}
+.note{color:var(--t2);font-size:14px}
+footer{margin-top:40px;padding-top:24px;border-top:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--t3);font-size:13px}
+@media(max-width:560px){.logo span{display:none}}
+</style></head><body>
+
+<header class="top"><div class="in">
+<a class="logo" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#ff4d4f"/><path d="M7 7l5 10 5-10" fill="none" stroke="#0a0c10" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby<span>使い方</span></a>
+<a class="btn" href="./">サイトを開く</a>
+</div></header>
+
+<main>
+<h1>Lobby 使い方ガイド</h1>
+<p class="lead">フレンドの「今募集中」「今ヒマ」をひと目で共有できる、ゲームの募集ボードです。VALORANT・Apex Legends・Overwatch 2 などゲームごとに、パーティの空き枠、ランク帯、IDがリアルタイムで並びます。</p>
+<nav class="toc" aria-label="目次">
+<a href="#start">はじめて使うとき</a><a href="#status">ステータスを出す</a><a href="#lobby">ロビーの見方</a><a href="#notify">通知</a><a href="#room">ルームを作る・管理する</a><a href="#help">困ったとき</a>
+</nav>
+
+<section id="start">
+<h2>はじめて使うとき</h2>
+<p>招待リンクを開いてDiscordでログインすれば、それだけでルームに入れます。新しく登録するものはありません。</p>
+<ol>
+<li>ルームのメンバーからもらった招待リンク（<code>https://lobby-drab.vercel.app/?join=…</code>）を開く</li>
+<li>「Discordでログイン」を押して、Discordの画面で「認証」を押す</li>
+<li>サイトに戻ると、自動でそのルームに参加している</li>
+</ol>
+<p>招待コード（英数字10文字）だけもらった場合は、ログイン後の「招待コードで参加」に入力してください。2回目からは、サイトを開くだけで前のルームが表示されます。</p>
+<p class="note">中身が見えるのは、招待リンクで同じルームに入った人だけです。</p>
+</section>
+
+<section id="status">
+<h2>ステータスを出す</h2>
+<p>左の「あなたのステータス」で状態ボタンを押すと、その場でルーム全員の画面に反映されます。</p>
+<div class="tw"><table>
+<thead><tr><th>状態</th><th>意味</th><th>Discord通知</th></tr></thead>
+<tbody>
+<tr><td><span class="dot" style="background:var(--ac)"></span>募集中</td><td>自分がパーティを立てて人を集めている</td><td>飛ぶ</td></tr>
+<tr><td><span class="dot" style="background:var(--ok)"></span>今ヒマ</td><td>自分からは集めないけど、誘われたら行ける</td><td>飛ぶ</td></tr>
+<tr><td><span class="dot" style="background:var(--busy)"></span>プレイ中</td><td>今は遊んでいる。終わったら合流できるかも</td><td>飛ばない</td></tr>
+<tr><td><span class="dot" style="background:var(--off)"></span>オフライン</td><td>今は遊べない</td><td>飛ばない</td></tr>
+</tbody></table></div>
+<p>状態ボタンを押す前に下の項目を選んでおくと、カードに出ます。あとから変えたときは「この内容で更新する」を押してください。</p>
+<ul>
+<li><b>ゲーム</b>：VALO / Apex / OW2 / なんでも / その他（ゲーム名を自由に入力）</li>
+<li><b>モード</b>：ゲームに合わせて出てくる（例：Apexならランク・カジュアル・カスタム）</li>
+<li><b>募集人数</b>：あと何人ほしいか。Apexは最大2人、それ以外は最大4人</li>
+<li><b>表示しておく時間</b>：30分・1時間・2時間・4時間。過ぎると自動でオフラインに戻る</li>
+<li><b>ID・ランク帯</b>：Riot ID / EA ID / BattleTag など。ゲームごとに覚えておくので毎回入れなくていい</li>
+<li><b>ひとこと</b>：「22時まで」「デュエリスト以外」など80文字まで</li>
+</ul>
+<p>左下の「フレンドからはこう見えます」で、自分のカードの見え方を確認できます。</p>
+</section>
+
+<section id="lobby">
+<h2>ロビーの見方</h2>
+<p>右側のロビーには、オンラインのメンバーがカードで並びます。募集中の人が一番上で、赤い枠で目立ちます。</p>
+<ul>
+<li><b>パーティの枠</b>：四角が埋まっている数が今いる人数、赤い点線が空き枠</li>
+<li><b>タグ</b>：ゲーム名・モード・ランク帯</li>
+<li><b>細いバー</b>：表示時間の残り。なくなるとオフラインの一覧に移る</li>
+<li><b>IDのボタン</b>：押すとIDがコピーされるので、そのままゲームのフレンド申請に貼れる</li>
+<li><b>絞り込み</b>：「募集中」「今ヒマ」などの状態と、ゲームで絞り込める（ゲームの絞り込みは2種類以上のゲームで募集が出ているときだけ出る）</li>
+</ul>
+<p>オフラインのメンバーは、下にまとめて小さく並びます。</p>
+</section>
+
+<section id="notify">
+<h2>通知</h2>
+<p>誰かが「募集中」か「今ヒマ」にすると、次の3か所で知らせます。</p>
+<div class="tw"><table>
+<thead><tr><th>通知</th><th>届く場所</th><th>使うのに必要なこと</th></tr></thead>
+<tbody>
+<tr><td>Discord通知</td><td>ルームに設定したDiscordのチャンネル</td><td>ルームを作った人が1回だけ設定する（<a href="#room">ルームの管理</a>を参照）</td></tr>
+<tr><td>PC通知</td><td>自分のPCの画面の端</td><td>右上のアイコン →「PC通知：オフ」を押して許可。サイトのタブを開いている間だけ届く</td></tr>
+<tr><td>タブの表示</td><td>ブラウザのタブ名が「(2) Lobby」になる</td><td>設定なし</td></tr>
+</tbody></table></div>
+<div class="ex">🔴 <b>くろ</b> が募集中｜VALORANT・ランク・あと2人</div>
+<p>Discord通知は上のような1行で届きます。ひとことを直しただけでは飛ばず、同じ人の通知は1分に1回までです。</p>
+</section>
+
+<section id="room">
+<h2>ルームを作る・管理する</h2>
+<p>ルームは誰でも1人5個まで作れます。作った人だけが、右上のアイコンのメニュー「ルームの管理」を使えます。</p>
+<ol>
+<li>右上のアイコン →「新しいルームを作る / 参加する」で、ルーム名を入れて作る</li>
+<li>右上の「招待リンク」を押してコピーし、フレンドに送る</li>
+<li>必要なら、メニューの「Discord通知を設定する」にウェブフックURLを貼る</li>
+</ol>
+<div class="tw"><table>
+<thead><tr><th>メニュー</th><th>できること</th><th>使える人</th></tr></thead>
+<tbody>
+<tr><td>Discord通知を設定する</td><td>通知先のチャンネルを登録・解除する</td><td>作った人</td></tr>
+<tr><td>招待リンクを作り直す</td><td>古いリンクとコードを無効にする。今のメンバーはそのまま</td><td>作った人</td></tr>
+<tr><td>全員が抜けたら自動削除：オン／オフ</td><td>最後の1人が抜けたときにルームを消すか</td><td>作った人</td></tr>
+<tr><td>ルームを削除する</td><td>メンバーとステータスごと消す。元に戻せない</td><td>作った人</td></tr>
+<tr><td>このルームを抜ける</td><td>自分だけルームから出る</td><td>全員</td></tr>
+</tbody></table></div>
+<p><b>Discord通知の設定のしかた</b>：Discordで通知を流したいチャンネルの「⚙ チャンネルの編集」→「連携サービス」→「ウェブフック」→「新しいウェブフック」→「ウェブフックURLをコピー」。そのURLをメニューの「Discord通知を設定する」に貼って「保存してテスト投稿」を押します。</p>
+<p class="note">ログアウトしただけでは「抜けた」扱いにはなりません。招待リンクが関係ない人に広まったときは、「招待リンクを作り直す」を使ってください。ウェブフックURLは、知っている人なら誰でもそのチャンネルに投稿できるので、ほかの場所には貼らないでください。</p>
+</section>
+
+<section id="help">
+<h2>困ったとき</h2>
+<div class="tw"><table>
+<thead><tr><th>こんなとき</th><th>こうする</th></tr></thead>
+<tbody>
+<tr><td>他の人の状態が変わらない</td><td>⌘ + Shift + R（Windowsは Ctrl + Shift + R）で再読み込みする</td></tr>
+<tr><td>招待リンクを開いても「招待コードが見つかりませんでした」</td><td>リンクが作り直されているか、ルームが削除されている。メンバーに新しいリンクをもらう</td></tr>
+<tr><td>Discord通知が飛ばない</td><td>1分以内に通知済みか、すでに同じ状態だった。一度オフラインにして1分待ってから切り替える</td></tr>
+<tr><td>PC通知が出ない</td><td>サイトのタブを開いたままにする。「ブラウザでブロック中」と出たら、アドレスバー左のアイコンから通知を許可する</td></tr>
+<tr><td>ルームが作れない</td><td>1人5個まで。使っていないルームを削除する</td></tr>
+<tr><td>サイトが開かない・動かない</td><td>しばらく誰も使っていないと一時停止することがある。管理している人に連絡する</td></tr>
+</tbody></table></div>
+</section>
+
+<footer><span>Lobby — ゲーム募集ボード</span><a class="btn" href="./">サイトを開く</a></footer>
+</main>
+</body></html>
