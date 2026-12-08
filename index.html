@@ -723,10 +723,10 @@ function joinHTML(b,mine){
   if(mine){
     const ok=rs.filter(r=>st(r)==='ok'),pend=rs.filter(r=>st(r)==='pending');
     if(!ok.length&&!pend.length)return `<div class="join"><span class="who">まだ「乗りたい」はありません</span></div>`;
-    return `<div class="jlist">${ok.length?`<div class="jok">✅ <b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とパーティ</div>`:''}${pend.map(r=>{const id=esc(r.requester_id),nm=esc(nameOf(r.requester_id));return `<div class="jrow"><span class="av" style="background:${avBg(r.requester_id)}">${avHTML(r.requester_id,nameOf(r.requester_id),(list.find(x=>x.user_id===r.requester_id)||{}).avatar_url)}</span><span class="jn">🙋 <b>${nm}</b> が乗りたい</span><button class="jno" type="button" data-decide="${id}" data-ok="0">ごめん</button><button class="jyes" type="button" data-decide="${id}" data-ok="1">OK</button></div>`}).join('')}</div>`;
+    return `<div class="jlist">${ok.length?`<div class="jok">✅ <b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とパーティ</div>`:''}${pend.map(r=>{const id=esc(r.requester_id),nm=esc(nameOf(r.requester_id));return `<div class="jrow"><span class="av" style="background:${avBg(r.requester_id)}">${avHTML(r.requester_id,nameOf(r.requester_id),(list.find(x=>x.user_id===r.requester_id)||{}).avatar_url)}</span><span class="jn"><b>${nm}</b> が乗りたい</span><button class="jno" type="button" data-decide="${id}" data-ok="0">ごめん</button><button class="jyes" type="button" data-decide="${id}" data-ok="1">OK</button></div>`}).join('')}</div>`;
   }
   const my=user&&rs.find(r=>r.requester_id===user.id);
-  const btn=!my?`<button class="jbtn" type="button" data-join="${esc(b.user_id)}">🙋 乗りたい！</button>`
+  const btn=!my?`<button class="jbtn" type="button" data-join="${esc(b.user_id)}">乗りたい！</button>`
     :st(my)==='ok'?`<button class="jbtn on" type="button" disabled>✅ OKもらった！</button>`
     :st(my)==='no'?`<button class="jbtn" type="button" disabled>今回は見送り</button>`
     :`<button class="jbtn on" type="button" data-unjoin="${esc(b.user_id)}" title="押すと取り消せます">返事待ち…</button>`;
@@ -745,7 +745,7 @@ function notifyReqs(){
     for(const r of reqs){
       const k=r.host_id+':'+r.requester_id,cur=r.status||'pending',was=prevReqKeys.get(k);
       if(was===cur)continue;
-      if(r.host_id===user.id&&cur==='pending'&&!was){const nm=nameOf(r.requester_id);toast(`🙋 ${nm} が乗りたいって！`);pcNote(`${nm} が乗りたいって！`,'あなたの募集に「乗りたい」が来ました','lobby-join-'+r.requester_id)}
+      if(r.host_id===user.id&&cur==='pending'&&!was){const nm=nameOf(r.requester_id);toast(`${nm} が乗りたいって！`);pcNote(`${nm} が乗りたいって！`,'あなたの募集に「乗りたい」が来ました','lobby-join-'+r.requester_id)}
       if(r.requester_id===user.id&&was){const nm=nameOf(r.host_id);
         if(cur==='ok'){toast(`✅ ${nm} がOKしてくれた！`);pcNote(`${nm} がOKしてくれた！`,'ゲームで合流しよう','lobby-ok-'+r.host_id)}
         else if(cur==='no')toast(`${nm} の募集は今回は見送りになりました`);
