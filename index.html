@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lobby — VALORANT 募集ボード</title>
+<meta name="description" content="フレンドの募集状況がリアルタイムでわかる、VALORANT用の募集ボード">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='6' fill='%23ff4d4f'/%3E%3Cpath d='M7 7l5 10 5-10' fill='none' stroke='%230a0c10' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+
+/* VOICE: 静かで正確なプロダクトUI。装飾ではなく余白と階層で見せる
+   IDEA: ゲームのロビー画面。誰が待機していて、パーティに何枠空いているか
+   PICTURE: 各フレンドのカードに並ぶ5つのパーティ枠と残り時間のバー
+   COLOUR and TYPE: 墨色の面と細い罫線、アクセントは募集中のレッドだけ。Inter + Noto Sans JP
+   LAYOUT: 左に自分のステータス（固定）、右にロビー一覧。900px未満で縦積み */
+:root{color-scheme:dark;--bg:#0a0c10;--s1:#111419;--s2:#171b22;--s3:#1e232c;--bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.12);--tx:#eceef1;--t2:#9aa2ae;--t3:#6b7380;--ac:#ff4d4f;--ok:#34d399;--busy:#f5b544;--off:#4b5260}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.6 Inter,"Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--tx);outline-offset:2px;border-radius:8px}
+.tn{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.top{position:sticky;top:0;z-index:5;background:rgba(10,12,16,.8);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--bd)}
+.top .in{max-width:1240px;margin:0 auto;height:60px;padding:0 max(3vw,16px);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.logo svg{width:24px;height:24px}
+.logo span{color:var(--t3);font-weight:500;font-size:14px;padding-left:10px;border-left:1px solid var(--bd2)}
+.live{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.5);animation:pulse 2s infinite}
+.live.dead i{background:var(--off);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+
+
+.wrap{max-width:1240px;margin:0 auto;padding:32px max(3vw,16px) 64px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding-top:20px}}
+.panel{background:var(--s1);border:1px solid var(--bd);border-radius:14px}
+.side{position:sticky;top:84px}
+@media(max-width:900px){.side{position:static;order:2}}
+@media(max-width:560px){.logo span{display:none}}
+.ph{padding:18px 20px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ph h2{font-size:14px;font-weight:600}
+.ph small{font-size:12px;color:var(--t3)}
+.pb{padding:20px}
+.lbl{display:block;font-size:12px;font-weight:500;color:var(--t2);margin:0 0 8px}
+.blk{margin-bottom:20px}
+.sts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sts button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);cursor:pointer;font-weight:500;text-align:left;transition:border-color .15s,background .15s}
+.sts button:hover{border-color:var(--bd2)}
+.sts button[aria-pressed=true]{background:var(--s3);border-color:var(--tx)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.seg{display:flex;padding:3px;border-radius:10px;background:var(--s2);border:1px solid var(--bd);gap:2px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1 1 0;min-height:36px;padding:0 6px;border:0;border-radius:7px;background:transparent;color:var(--t2);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--s3);color:var(--tx);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 1px 2px rgba(0,0,0,.4)}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:40px;height:40px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);cursor:pointer;font-size:18px}
+.step b{font-size:15px;font-weight:600;min-width:4.5em;text-align:center}
+.slots{display:flex;gap:4px}
+.slots i{width:14px;height:14px;border-radius:4px;background:var(--s3);border:1px solid var(--bd2)}
+.slots i.f{background:var(--tx);border-color:var(--tx)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.inp{width:100%;height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);font-size:15px;transition:border-color .15s}
+.inp:hover{border-color:var(--bd2)}.inp:focus{outline:none;border-color:var(--tx)}
+.inp::placeholder{color:var(--t3)}
+.cta{width:100%;height:46px;border:0;border-radius:10px;background:var(--tx);color:var(--bg);font-weight:600;cursor:pointer;transition:opacity .15s}
+.cta:hover{opacity:.9}.cta:disabled{opacity:.35;cursor:not-allowed}
+.hint{font-size:12px;color:var(--t3);margin-top:10px;line-height:1.5}
+.prev{padding:16px 20px;border-top:1px solid var(--bd);background:var(--s2);border-radius:0 0 14px 14px}
+
+
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{font-size:clamp(26px,3vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.head p{color:var(--t2);margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--bd);border-radius:14px;background:var(--s1);margin-bottom:20px}
+.stat{padding:16px 20px;border-left:1px solid var(--bd)}
+.stat:first-child{border-left:0}
+.stat .v{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.stat .k{font-size:13px;color:var(--t2);display:flex;align-items:center;gap:8px;margin-top:4px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.bar .seg{background:var(--s1)}
+.bar .seg button{flex:1 0 auto;padding:0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--bd2)}
+.card.lfg{border-color:rgba(255,77,79,.35);background:linear-gradient(180deg,rgba(255,77,79,.06),transparent 60%),var(--s1)}
+.ch{display:flex;align-items:center;gap:12px}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:16px;color:#0a0c10;flex:none;position:relative}
+.av .dot{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border:2.5px solid var(--s1)}
+.nm{font-weight:600;font-size:16px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm em{font-style:normal;color:var(--t3);font-weight:400;font-size:13px;margin-left:6px}
+.st{font-size:13px;color:var(--t2);display:flex;align-items:center;gap:6px}
+.when{margin-left:auto;font-size:12px;color:var(--t3);white-space:nowrap;align-self:flex-start}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;font-weight:500;padding:3px 9px;border-radius:6px;background:var(--s2);border:1px solid var(--bd);color:var(--t2);white-space:nowrap}
+.com{font-size:14px;color:var(--tx);overflow-wrap:anywhere;line-height:1.55}
+.party{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.party .slots i{width:22px;height:22px;border-radius:6px}
+.party .slots i.f{background:var(--t2);border-color:var(--t2)}
+.party .slots i.o{border:1.5px dashed var(--ac);background:rgba(255,77,79,.08)}
+.party span{font-size:13px;color:var(--t2)}
+.party b{color:var(--ac);font-weight:600}
+.cf{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid var(--bd)}
+.ttl{flex:1}
+.ttl .tr{height:3px;border-radius:2px;background:var(--s3);overflow:hidden}
+.ttl .tr i{display:block;height:100%;background:var(--t2)}
+.ttl small{display:block;font-size:12px;color:var(--t3);margin-top:6px}
+.cp{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--s2);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;max-width:60%}
+.cp:hover{border-color:var(--bd2)}
+.cp svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+.cp span{overflow:hidden;text-overflow:ellipsis}
+.offl{margin-top:28px}
+.offl h3{font-size:13px;font-weight:600;color:var(--t2);margin-bottom:8px}
+.orow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--bd);color:var(--t3);font-size:14px}
+.orow .av{width:30px;height:30px;border-radius:9px;font-size:13px;filter:grayscale(1);opacity:.5}
+.orow span:last-child{margin-left:auto;font-size:12px}
+.empty{border:1px dashed var(--bd2);border-radius:14px;padding:40px 24px;text-align:center;color:var(--t2)}
+.empty b{display:block;color:var(--tx);font-size:16px;margin-bottom:6px}
+.note{border:1px solid var(--bd);border-radius:12px;padding:14px 16px;color:var(--t2);font-size:14px;margin-bottom:16px;background:var(--s1)}
+.sample{font-size:12px;color:var(--t3);margin:-8px 0 14px}
+@media(max-width:520px){.stats .stat{padding:12px 14px}.stat .v{font-size:24px}.g2{grid-template-columns:minmax(0,1fr)}}
+
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}
+
+.top .in{gap:12px}
+.tr8{display:flex;align-items:center;gap:10px}
+.rsel{height:36px;border-radius:9px;border:1px solid var(--bd);background:var(--s1);padding:0 10px;font-size:14px;max-width:200px}
+.btn2{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--bd);background:var(--s1);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--tx);text-decoration:none}
+.btn2:hover{border-color:var(--bd2)}
+.btn2 svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.me{display:flex;align-items:center;gap:8px;position:relative}
+.me>button{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 4px;border-radius:9px;border:1px solid transparent;background:none;cursor:pointer}
+.me>button:hover{border-color:var(--bd)}
+.mav{width:28px;height:28px;border-radius:8px;object-fit:cover;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0a0c10}
+.menu{position:absolute;right:0;top:44px;min-width:200px;background:var(--s2);border:1px solid var(--bd2);border-radius:12px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.5);z-index:10}
+.menu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:14px}
+.menu button:hover{background:var(--s3)}
+.menu .dng{color:var(--ac)}
+.menu hr{border:0;border-top:1px solid var(--bd);margin:6px 0}
+.menu small{display:block;padding:6px 12px;color:var(--t3);font-size:12px}
+.av img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+@media(max-width:700px){.hide-s,.live span{display:none}.rsel{max-width:130px}}
+
+/* ランディング */
+.land{max-width:1240px;margin:0 auto;padding:clamp(40px,8vw,96px) max(3vw,16px) 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+@media(max-width:900px){.land{grid-template-columns:minmax(0,1fr)}}
+.land h1{font-size:clamp(34px,5vw,54px);font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.land h1 span{color:var(--ac)}
+.land .lead{color:var(--t2);font-size:17px;margin:18px 0 28px;max-width:34em}
+.login{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border-radius:12px;border:0;background:#5865f2;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+.login:hover{filter:brightness(1.08)}
+.login svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px;padding-top:28px;border-top:1px solid var(--bd)}
+.feats b{display:block;font-size:14px;margin-bottom:4px}.feats p{font-size:13px;color:var(--t2)}
+@media(max-width:520px){.feats{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;display:grid;gap:12px}
+.stage::before{content:"";position:absolute;inset:-40px;background:radial-gradient(closest-side,rgba(255,77,79,.14),transparent);z-index:-1}
+.stage .card:nth-child(2){margin-left:48px}
+@media(max-width:520px){.stage .card:nth-child(2){margin-left:0}}
+
+/* ルーム作成 */
+.setup{max-width:880px;margin:0 auto;padding:clamp(40px,7vw,80px) max(3vw,16px)}
+.setup h1{font-size:clamp(28px,4vw,38px);font-weight:700;letter-spacing:-.02em}
+.setup .lead{color:var(--t2);margin:10px 0 28px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+.two .pb p{color:var(--t2);font-size:14px;margin-bottom:16px}
+.two .inp{margin-bottom:12px}
+.err{color:var(--ac);font-size:13px;min-height:20px;margin-top:8px}
+.cfg{max-width:640px;margin:80px auto;padding:0 16px}
+.cfg code{background:var(--s2);padding:2px 6px;border-radius:6px;font-size:13px}
+</style></head><body>
+
+<header class="top"><div class="in">
+<div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#ff4d4f"/><path d="M7 7l5 10 5-10" fill="none" stroke="#0a0c10" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Lobby<span>VALORANT 募集ボード</span></div>
+<div class="tr8">
+<div class="live" id="live" hidden><i></i><span></span></div>
+<div class="tr8" id="roomBar" hidden>
+<select class="rsel" id="roomSel" aria-label="ルーム"></select>
+<button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
+</div>
+<div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mOut">ログアウト</button></div></div>
+</div>
+</div></header>
+
+<!-- ログイン前 -->
+<section id="v-land" hidden>
+<div class="land">
+<div>
+<h1>フレンドの<span>募集</span>が、<br>ひと目でわかる。</h1>
+<p class="lead">「今募集中」「今ヒマ」をワンクリックで共有。パーティの空き枠、ランク帯、Riot IDまで、ロビーに並びます。招待リンクを持っているフレンドだけが入れます。</p>
+<button class="login" id="login" type="button"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Discordでログイン</button>
+<div class="feats"><div><b>ワンクリック</b><p>状態ボタンを押せば、すぐフレンドの画面に出ます</p></div><div><b>自動でオフ</b><p>決めた時間が過ぎると勝手にオフラインに戻ります</p></div><div><b>招待制</b><p>ルームのメンバーにしか見えません</p></div></div>
+</div>
+<div class="stage" id="stage" aria-hidden="true"></div>
+</div>
+</section>
+
+<!-- ルームなし -->
+<section id="v-setup" hidden>
+<div class="setup">
+<h1>ルームを用意しましょう</h1>
+<p class="lead">ルームを作って招待リンクをフレンドに送るか、もらった招待コードで参加します。</p>
+<div class="two">
+<div class="panel"><div class="ph"><h2>ルームを作る</h2></div><div class="pb"><p>作った後に招待リンクをコピーして、Discordなどで送ってください。</p>
+<label class="lbl" for="newName">ルーム名</label><input class="inp" id="newName" maxlength="40" placeholder="いつものメンツ"><button class="cta" id="create" type="button">ルームを作る</button><div class="err" id="createErr"></div></div></div>
+<div class="panel"><div class="ph"><h2>招待コードで参加</h2></div><div class="pb"><p>招待リンクを開いた場合は自動で参加します。コードだけ受け取った場合はこちら。</p>
+<label class="lbl" for="code">招待コード</label><input class="inp" id="code" maxlength="20" placeholder="A1B2C3D4E5" autocomplete="off" style="text-transform:uppercase"><button class="cta" id="join" type="button">参加する</button><div class="err" id="joinErr"></div></div></div>
+</div>
+<p style="margin-top:20px"><button class="btn2" id="backRoom" type="button" hidden>← ルームに戻る</button></p>
+</div>
+</section>
+
+<!-- 設定未完了 -->
+<section id="v-cfg" hidden><div class="cfg panel"><div class="pb">
+<h2 style="font-size:20px;margin-bottom:10px">セットアップが必要です</h2>
+<p style="color:var(--t2)"><code>config.js</code> に Supabase の Project URL とキーを入れてください。手順は README.md にあります。<br>見た目だけ確認したい場合は <a href="?demo" style="color:var(--tx)">デモ表示</a> を開いてください。</p>
+</div></div></section>
+
+<!-- ボード -->
+<main class="wrap" id="v-app" hidden>
+<aside class="side panel">
+<div class="ph"><h2>あなたのステータス</h2><small id="meName"></small></div>
+<div class="pb">
+<div class="blk"><span class="lbl">いまの状態（押すとすぐ反映）</span><div class="sts" id="sts"></div></div>
+<div class="blk"><span class="lbl">モード</span><div class="seg" id="mode"></div></div>
+<div class="blk"><span class="lbl">募集人数</span><div class="step"><button type="button" id="needDn" aria-label="減らす">−</button><b class="tn" id="needV"></b><button type="button" id="needUp" aria-label="増やす">＋</button><div class="slots" id="needSlots" aria-hidden="true"></div></div></div>
+<div class="blk"><span class="lbl">表示しておく時間</span><div class="seg" id="hours"></div></div>
+<div class="blk g2"><div><label class="lbl" for="riot">Riot ID</label><input class="inp" id="riot" maxlength="40" placeholder="Name#JP1" autocomplete="off"></div><div><label class="lbl" for="rank">ランク帯</label><input class="inp" id="rank" maxlength="30" placeholder="ゴールド〜プラチナ"></div></div>
+<div class="blk"><label class="lbl" for="com">ひとこと</label><input class="inp" id="com" maxlength="80" placeholder="22時まで。デュエリスト以外できます"></div>
+<button class="cta" id="save" type="button">この内容で募集する</button>
+<p class="hint" id="hint">時間が過ぎると自動でオフラインに戻ります。Riot IDは次回も覚えています。</p>
+</div>
+<div class="prev"><span class="lbl">フレンドからはこう見えます</span><div id="prev"></div></div>
+</aside>
+<section>
+<div class="head"><div><h1 id="hl">ロビー</h1><p id="sub"></p></div></div>
+<div class="stats" id="stats"></div>
+<div id="note"></div>
+<div class="bar"><div class="seg" id="filter" role="tablist" aria-label="絞り込み"></div></div>
+<div class="grid" id="grid"></div>
+<div class="offl" id="offl"></div>
+</section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={lfg:['募集中','var(--ac)'],free:['今ヒマ','var(--ok)'],playing:['プレイ中','var(--busy)'],off:['オフライン','var(--off)']};
+const ORDER=['lfg','free','playing','off'];
+const MODES=['ランク','アンレート','スイフト','カスタム','なんでも'];
+const HOURS=[[.5,'30分'],[1,'1時間'],[2,'2時間'],[4,'4時間']];
+const LS={get:k=>{try{return localStorage.getItem('lobby.'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('lobby.'+k,v)}catch(e){}}};
+const params=new URLSearchParams(location.search);
+const DEMO=params.has('demo');
+const CFG=window.LOBBY_CONFIG||{};
+const configured=CFG.supabaseUrl&&!/YOUR-PROJECT/.test(CFG.supabaseUrl)&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseAnonKey);
+
+let sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
+let me={state:'off',mode:'ランク',need:1,hours:2,riot:LS.get('riot')||'',rank:LS.get('rank')||'',comment:''};
+
+/* ---------- 共通 ---------- */
+const eff=b=>(!b.until||new Date(b.until).getTime()<Date.now())?'off':(ST[b.state]?b.state:'off');
+const ms=t=>t?new Date(t).getTime():0;
+const ago=t=>{const m=Math.round((Date.now()-ms(t))/6e4);return m<1?'たった今':m<60?`${m}分前`:m<1440?`${Math.floor(m/60)}時間前`:`${Math.floor(m/1440)}日前`};
+const left=t=>{const m=Math.round((ms(t)-Date.now())/6e4);return m<=0?'':m<60?`残り${m}分`:`残り${Math.floor(m/60)}時間${m%60?` ${m%60}分`:''}`};
+const hue=id=>[...String(id)].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+const avBg=id=>{const h=hue(id);return `linear-gradient(135deg,hsl(${h} 70% 72%),hsl(${(h+40)%360} 60% 58%))`};
+const safeImg=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u)?u:'';
+const avHTML=(id,name,url)=>{const u=safeImg(url);return u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:esc([...(name||'?')][0])};
+const COPY='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>';
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2400)}
+function show(v){for(const id of ['land','setup','cfg','app'])$('#v-'+id).hidden=id!==v;$('#roomBar').hidden=v!=='app';$('#meBox').hidden=!user;$('#live').hidden=v!=='app'}
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){window.prompt('コピーしてください',t)}}
+function profile(u){const m=u?.user_metadata||{};return{name:String(m.custom_claims?.global_name||m.full_name||m.name||m.user_name||'Player').slice(0,40),avatar:safeImg(m.avatar_url||m.picture||'')}}
+
+/* ---------- カード ---------- */
+function cardHTML(b,isPrev){
+  const s=eff(b),nm=b.display_name||'フレンド',mine=user&&b.user_id===user.id&&!isPrev;
+  const tags=[MODES.includes(b.mode)?b.mode:'',b.rank].filter(Boolean);
+  const need=Math.min(4,Math.max(1,+b.need||1)),total=(+b.hours||1)*36e5,rem=Math.max(0,ms(b.until)-Date.now());
+  return `<article class="card${s==='lfg'?' lfg':''}"${isPrev?' style="background:var(--s1)"':''}>
+   <div class="ch"><div class="av" style="background:${avBg(b.user_id)}">${avHTML(b.user_id,nm,b.avatar_url)}<span class="dot" style="background:${ST[s][1]}"></span></div>
+   <div style="min-width:0"><div class="nm">${esc(nm)}${mine?'<em>あなた</em>':''}</div><div class="st"><span class="dot" style="background:${ST[s][1]}"></span>${ST[s][0]}</div></div>
+   <span class="when">${isPrev?'':esc(b.updated_at?ago(b.updated_at):'')}</span></div>
+   ${s==='lfg'?`<div class="party"><div class="slots">${Array.from({length:5},(_,i)=>`<i class="${i<5-need?'f':'o'}"></i>`).join('')}</div><span><b class="tn">${need}</b> 人募集</span></div>`:''}
+   ${s!=='off'?`${tags.length?`<div class="meta">${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}${b.comment?`<p class="com">${esc(b.comment)}</p>`:''}`:''}
+   ${s!=='off'?`<div class="cf"><div class="ttl"><div class="tr"><i style="width:${Math.round(rem/total*100)}%"></i></div><small class="tn">${esc(left(b.until))}</small></div>${b.riot?`<button class="cp" type="button" data-copy="${esc(b.riot)}" title="Riot IDをコピー">${COPY}<span>${esc(b.riot)}</span></button>`:''}</div>`:''}
+  </article>`;
+}
+function sample(){const n=Date.now(),M=6e4,iso=x=>new Date(x).toISOString();return[
+  {user_id:'s1',display_name:'くろ',state:'lfg',mode:'ランク',need:2,hours:2,riot:'Kuro#JP1',rank:'プラチナ',comment:'22時まで。デュエリスト以外ならなんでも',updated_at:iso(n-5*M),until:iso(n+95*M)},
+  {user_id:'s2',display_name:'もち',state:'lfg',mode:'アンレート',need:1,hours:1,riot:'mochi#777',rank:'',comment:'エイム練習がてら気軽に',updated_at:iso(n-12*M),until:iso(n+30*M)},
+  {user_id:'s3',display_name:'たいが',state:'free',mode:'なんでも',need:1,hours:2,riot:'Taiga#0412',rank:'ゴールド',comment:'',updated_at:iso(n-22*M),until:iso(n+70*M)},
+  {user_id:'s4',display_name:'ゆう',state:'playing',mode:'ランク',need:1,hours:2,riot:'',rank:'ダイヤ',comment:'1戦終わったら合流できる',updated_at:iso(n-40*M),until:iso(n+50*M)},
+  {user_id:'s5',display_name:'はる',state:'off',mode:'ランク',need:1,hours:1,riot:'',rank:'',comment:'',updated_at:iso(n-300*M),until:iso(n-240*M)}]}
+
+/* ---------- 自分パネル ---------- */
+const segHTML=(arr,cur,k)=>arr.map(([v,t])=>`<button type="button" data-k="${k}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${v===cur}">${esc(t)}</button>`).join('');
+function fill(){$('#riot').value=me.riot;$('#rank').value=me.rank;$('#com').value=me.comment}
+function myCard(){const p=profile(user),now=Date.now();return{user_id:user?.id||'me',display_name:p.name||'あなた',avatar_url:p.avatar,state:me.state,mode:me.mode,need:me.need,hours:me.hours,riot:me.riot,rank:me.rank,comment:me.comment,updated_at:new Date(now).toISOString(),until:new Date(me.state==='off'?now:now+me.hours*36e5).toISOString()}}
+function renderSide(){
+  $('#sts').innerHTML=ORDER.map(k=>`<button type="button" data-st="${k}" aria-pressed="${me.state===k}"><span class="dot" style="background:${ST[k][1]}"></span>${ST[k][0]}</button>`).join('');
+  $('#mode').innerHTML=segHTML(MODES.map(m=>[m,{アンレート:'アンレ',なんでも:'何でも'}[m]||m]),me.mode,'mode');
+  $('#hours').innerHTML=segHTML(HOURS,me.hours,'hours');
+  $('#needV').textContent=`あと${me.need}人`;
+  $('#needSlots').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<5-me.need?'f':''}"></i>`).join('');
+  $('#needDn').disabled=me.need<=1;$('#needUp').disabled=me.need>=4;
+  $('#meName').textContent=room?room.name:'';
+  $('#save').textContent=me.state==='lfg'?'この内容で募集する':me.state==='off'?'募集を始める':'この内容で更新する';
+  $('#prev').innerHTML=cardHTML(myCard(),true);
+}
+
+/* ---------- ロビー ---------- */
+function render(){
+  renderSide();
+  const lv=$('#live');lv.className='live'+(live==='ok'?'':' dead');
+  lv.lastElementChild.textContent=DEMO?'デモ表示':live==='ok'?'リアルタイム同期中':live==='connecting'?'接続中…':'再接続中…';
+  const arr=[...list].sort((a,b)=>ORDER.indexOf(eff(a))-ORDER.indexOf(eff(b))||ms(b.updated_at)-ms(a.updated_at));
+  const on=arr.filter(b=>eff(b)!=='off'),off=arr.filter(b=>eff(b)==='off');
+  const c={lfg:0,free:0,playing:0};for(const b of on)c[eff(b)]++;
+  $('#hl').textContent=c.lfg?`${c.lfg}人がパーティを募集中`:on.length?`${on.length}人がオンライン`:'ロビー';
+  $('#sub').textContent=room?`${room.name}・メンバー${list.length}人`:'';
+  $('#stats').innerHTML=['lfg','free','playing'].map(k=>`<div class="stat"><div class="v tn">${c[k]}</div><div class="k"><span class="dot" style="background:${ST[k][1]}"></span>${ST[k][0]}</div></div>`).join('');
+  $('#note').innerHTML=DEMO?'<p class="sample">デモ表示です（サンプルデータ）。保存はされません。</p>':'';
+  $('#filter').innerHTML=[['all',`すべて ${on.length}`],['lfg',`募集中 ${c.lfg}`],['free',`今ヒマ ${c.free}`],['playing',`プレイ中 ${c.playing}`]].map(([k,t])=>`<button type="button" role="tab" data-f="${k}" aria-pressed="${filter===k}">${t}</button>`).join('');
+  const shown=filter==='all'?on:on.filter(b=>eff(b)===filter);
+  $('#grid').innerHTML=shown.length?shown.map(b=>cardHTML(b)).join(''):`<div class="empty" style="grid-column:1/-1"><b>${filter==='all'?'今オンラインのフレンドはいません':'該当するフレンドはいません'}</b>左のパネルから募集を出すと、ルームのメンバーにすぐ表示されます。<br><br><button class="btn2" type="button" data-inv style="display:inline-flex">招待リンクをコピー</button></div>`;
+  $('#offl').innerHTML=off.length?`<h3>オフライン（${off.length}）</h3>${off.map(b=>`<div class="orow"><span class="av" style="background:${avBg(b.user_id)}">${avHTML(b.user_id,b.display_name,b.avatar_url)}</span><span>${esc(b.display_name||'フレンド')}</span><span>${esc(b.updated_at?ago(b.updated_at):'')}</span></div>`).join('')}`:'';
+}
+
+/* ---------- Supabase ---------- */
+async function fetchList(){
+  if(!sb||!room)return;
+  const {data,error}=await sb.from('statuses').select('*').eq('room_id',room.id);
+  if(error){live='err';render();return}
+  list=data||[];
+  const mine=list.find(b=>b.user_id===user.id);
+  if(mine&&!loadedMine){loadedMine=true;me={state:eff(mine),mode:MODES.includes(mine.mode)?mine.mode:'ランク',need:Math.min(4,Math.max(1,+mine.need||1)),hours:+mine.hours||2,riot:mine.riot||me.riot,rank:mine.rank||me.rank,comment:mine.comment||''};fill()}
+  render();
+}
+function subscribe(){
+  if(chan){sb.removeChannel(chan);chan=null}
+  live='connecting';
+  chan=sb.channel('room-'+room.id).on('postgres_changes',{event:'*',schema:'public',table:'statuses',filter:'room_id=eq.'+room.id},()=>fetchList())
+    .subscribe(st=>{live=st==='SUBSCRIBED'?'ok':st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'?'err':'connecting';if(!$('#v-app').hidden)render()});
+}
+async function loadRooms(){
+  const {data,error}=await sb.from('rooms').select('id,name,code,created_by,created_at').order('created_at');
+  rooms=error?[]:(data||[]);
+  $('#roomSel').innerHTML=rooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+}
+async function openRoom(id){
+  room=rooms.find(r=>r.id===id)||rooms[0]||null;
+  if(!room){show('setup');$('#backRoom').hidden=true;return}
+  LS.set('room',room.id);$('#roomSel').value=room.id;$('#menuRoom').textContent=`ルーム：${room.name}`;
+  loadedMine=false;list=[];me.state='off';me.comment='';fill();
+  show('app');render();subscribe();await fetchList();
+}
+async function afterLogin(){
+  const p=profile(user);
+  $('#meAv').style.background=avBg(user.id);$('#meAv').innerHTML=avHTML(user.id,p.name,p.avatar);$('#meNm').textContent=p.name;
+  const code=params.get('join');
+  if(code){
+    const {data,error}=await sb.rpc('join_room',{invite_code:code});
+    history.replaceState(null,'',location.pathname);
+    if(error)toast('招待コードが見つかりませんでした');else{LS.set('room',data);toast('ルームに参加しました')}
+  }
+  await loadRooms();
+  await openRoom(LS.get('room'));
+}
+async function save(){
+  if(DEMO){list=[myCard(),...list.filter(b=>b.user_id!==(user?.id||'me'))];toast('デモなので保存はされません');render();return}
+  if(!sb||!room||busy)return;
+  const p=profile(user),now=Date.now();
+  const row={room_id:room.id,user_id:user.id,display_name:p.name,avatar_url:p.avatar||null,state:me.state,mode:me.mode,need:me.need,hours:me.hours,
+    riot:me.riot.trim().slice(0,40),rank:me.rank.trim().slice(0,30),comment:me.comment.trim().slice(0,80),
+    updated_at:new Date(now).toISOString(),until:new Date(me.state==='off'?now:now+me.hours*36e5).toISOString()};
+  LS.set('riot',row.riot);LS.set('rank',row.rank);
+  busy=true;$('#save').disabled=true;
+  const {error}=await sb.from('statuses').upsert(row,{onConflict:'room_id,user_id'});
+  busy=false;$('#save').disabled=false;
+  if(error){toast('保存できませんでした。もう一度お試しください');return}
+  toast(me.state==='off'?'オフラインにしました':`「${ST[me.state][0]}」で公開しました`);
+  await fetchList();
+}
+
+/* ---------- 起動 ---------- */
+$('#stage').innerHTML=sample().slice(0,3).map(b=>cardHTML(b)).join('');
+(async()=>{
+  if(DEMO){user=null;room={id:'demo',name:'デモルーム',code:'DEMO'};list=sample();show('app');$('#roomBar').hidden=true;$('#live').hidden=false;render();return}
+  if(!configured||!window.supabase){show('cfg');return}
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+  const {data:{session}}=await sb.auth.getSession();
+  user=session?.user||null;
+  if(!user){show('land');return}
+  await afterLogin();
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){location.href=location.pathname}});
+})();
+
+/* ---------- 操作 ---------- */
+$('#login').addEventListener('click',()=>{if(!sb){location.search='?demo';return}sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.href}})});
+document.addEventListener('click',e=>{
+  const st=e.target.closest('[data-st]');if(st&&!st.disabled){me.state=st.dataset.st;save();return}
+  const k=e.target.closest('[data-k]');if(k){me[k.dataset.k]=JSON.parse(k.dataset.v);renderSide();return}
+  const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
+  const cp=e.target.closest('[data-copy]');if(cp){copyText(cp.dataset.copy,`${cp.dataset.copy} をコピーしました`);return}
+  if(e.target.closest('[data-inv]'))$('#invite').click();
+  if(!e.target.closest('.me'))$('#menu').hidden=true;
+});
+$('#needDn').addEventListener('click',()=>{me.need=Math.max(1,me.need-1);renderSide()});
+$('#needUp').addEventListener('click',()=>{me.need=Math.min(4,me.need+1);renderSide()});
+for(const [id,key] of [['#riot','riot'],['#rank','rank'],['#com','comment']])$(id).addEventListener('input',e=>{me[key]=e.target.value;$('#prev').innerHTML=cardHTML(myCard(),true)});
+$('#save').addEventListener('click',()=>{if(me.state==='off')me.state='lfg';save()});
+$('#invite').addEventListener('click',()=>{if(room)copyText(`${location.origin}${location.pathname}?join=${room.code}`,'招待リンクをコピーしました。フレンドに送ってください')});
+$('#roomSel').addEventListener('change',e=>openRoom(e.target.value));
+$('#meBtn').addEventListener('click',()=>{const m=$('#menu');m.hidden=!m.hidden;$('#meBtn').setAttribute('aria-expanded',String(!m.hidden));$('#mLeave').hidden=!room});
+$('#mOut').addEventListener('click',async()=>{await sb?.auth.signOut();location.href=location.pathname});
+$('#mNew').addEventListener('click',()=>{$('#menu').hidden=true;show('setup');$('#backRoom').hidden=!room});
+$('#backRoom').addEventListener('click',()=>show('app'));
+$('#mLeave').addEventListener('click',async()=>{
+  $('#menu').hidden=true;if(!room||!sb)return;
+  if(!window.confirm(`「${room.name}」から抜けますか？`))return;
+  await sb.from('statuses').delete().eq('room_id',room.id).eq('user_id',user.id);
+  const {error}=await sb.from('room_members').delete().eq('room_id',room.id).eq('user_id',user.id);
+  if(error){toast('抜けられませんでした');return}
+  LS.set('room','');await loadRooms();await openRoom(null);
+});
+$('#create').addEventListener('click',async()=>{
+  const name=$('#newName').value.trim()||'ロビー';$('#createErr').textContent='';
+  const {data,error}=await sb.rpc('create_room',{room_name:name});
+  if(error||!data?.length){$('#createErr').textContent='作成できませんでした';return}
+  LS.set('room',data[0].id);await loadRooms();await openRoom(data[0].id);toast('ルームを作りました。右上の「招待リンク」から送れます');
+});
+$('#join').addEventListener('click',async()=>{
+  const code=$('#code').value.trim();$('#joinErr').textContent='';if(!code)return;
+  const {data,error}=await sb.rpc('join_room',{invite_code:code});
+  if(error){$('#joinErr').textContent='招待コードが見つかりませんでした';return}
+  LS.set('room',data);await loadRooms();await openRoom(data);toast('ルームに参加しました');
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb&&room)fetchList()});
+setInterval(()=>{if(!$('#v-app').hidden&&!document.activeElement?.closest('.side')){if(sb&&room&&live!=='ok')fetchList();else render()}},30000);
+}
+</script>
+</body></html>
