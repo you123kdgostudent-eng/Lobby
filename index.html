@@ -94,6 +94,11 @@ button,input{font:inherit;color:inherit}
 .when{margin-left:auto;font-size:12px;color:var(--t3);white-space:nowrap;align-self:flex-start}
 .meta{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:12px;font-weight:500;padding:3px 9px;border-radius:6px;background:var(--s2);border:1px solid var(--bd);color:var(--t2);white-space:nowrap}
+.kick{margin-left:8px;height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--t3);font-size:12px;cursor:pointer;opacity:.7}
+.kick:hover{opacity:1;color:var(--ac);border-color:rgba(255,77,79,.4)}
+.when{display:flex;align-items:center}
+.banrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.banrow small{color:var(--t3);margin-left:8px}
 .gtag{color:var(--tx);border-color:var(--bd2);background:var(--s3)}
 .com{font-size:14px;color:var(--tx);overflow-wrap:anywhere;line-height:1.55}
 .party{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -191,7 +196,7 @@ button,input{font:inherit;color:inherit}
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mGuide">使い方</button><button type="button" id="mOut">ログアウト</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mGuide">使い方</button><button type="button" id="mOut">ログアウト</button></div></div>
 </div>
 </div></header>
 
@@ -267,6 +272,11 @@ button,input{font:inherit;color:inherit}
 <div class="mbtn"><button class="cta" id="hookSave" type="button">保存してテスト投稿</button><button class="btn2" id="hookOff" type="button">通知をオフにする</button><button class="btn2" id="hookClose" type="button">閉じる</button></div>
 <p class="hint">URLはこのサイトのメンバーからは見えないように保存されます。URLを知っている人は誰でもそのチャンネルに投稿できるので、ほかの場所には貼らないでください。</p>
 </div></div></div>
+<div class="modal" id="banModal" hidden><div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="banTtl">
+<div class="ph"><h2 id="banTtl">ブロック中の人</h2></div>
+<div class="pb"><p class="mtx">外した人は、招待リンクやコードを持っていてもこのルームに入れません。解除すると、また招待リンクで入れるようになります。</p>
+<div id="banList"></div><div class="err" id="banErr"></div>
+<div class="mbtn" style="margin-top:14px"><button class="btn2" id="banClose" type="button">閉じる</button></div></div></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="config.js"></script>
@@ -321,7 +331,7 @@ function cardHTML(b,isPrev){
   return `<article class="card${s==='lfg'?' lfg':''}"${isPrev?' style="background:var(--s1)"':''}>
    <div class="ch"><div class="av" style="background:${avBg(b.user_id)}">${avHTML(b.user_id,nm,b.avatar_url)}<span class="dot" style="background:${ST[s][1]}"></span></div>
    <div style="min-width:0"><div class="nm">${esc(nm)}${mine?'<em>あなた</em>':''}</div><div class="st"><span class="dot" style="background:${ST[s][1]}"></span>${ST[s][0]}</div></div>
-   <span class="when">${isPrev?'':esc(b.updated_at?ago(b.updated_at):'')}</span></div>
+   <span class="when">${isPrev?'':esc(b.updated_at?ago(b.updated_at):'')}${isPrev?'':kickBtn(b)}</span></div>
    ${s==='lfg'?`<div class="party"><div class="slots">${Array.from({length:G.size},(_,i)=>`<i class="${i<G.size-need?'f':'o'}"></i>`).join('')}</div><span><b class="tn">${need}</b> 人募集</span></div>`:''}
    ${s!=='off'?`<div class="meta"><span class="tag gtag">${esc(gShort(G.name))}</span>${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>${b.comment?`<p class="com">${esc(b.comment)}</p>`:''}`:''}
    ${s!=='off'?`<div class="cf"><div class="ttl"><div class="tr"><i style="width:${Math.round(rem/total*100)}%"></i></div><small class="tn">${esc(left(b.until))}</small></div>${b.riot?`<button class="cp" type="button" data-copy="${esc(b.riot)}" title="Riot IDをコピー">${COPY}<span>${esc(b.riot)}</span></button>`:''}</div>`:''}
@@ -378,7 +388,7 @@ function render(){
   $('#gfilter').innerHTML=[['all','全ゲーム'],...gamesOn.map(g=>[g,gShort(g)])].map(([k,t])=>`<button type="button" data-gf="${esc(k)}" aria-pressed="${gfilter===k}">${esc(t)}</button>`).join('');
   const shown=on.filter(b=>(filter==='all'||eff(b)===filter)&&(gfilter==='all'||(b.game||'VALORANT')===gfilter));
   $('#grid').innerHTML=shown.length?shown.map(b=>cardHTML(b)).join(''):`<div class="empty" style="grid-column:1/-1"><b>${filter==='all'?'今オンラインのフレンドはいません':'該当するフレンドはいません'}</b>左のパネルから募集を出すと、ルームのメンバーにすぐ表示されます。<br><br><button class="btn2" type="button" data-inv style="display:inline-flex">招待リンクをコピー</button></div>`;
-  $('#offl').innerHTML=off.length?`<h3>オフライン（${off.length}）</h3>${off.map(b=>`<div class="orow"><span class="av" style="background:${avBg(b.user_id)}">${avHTML(b.user_id,b.display_name,b.avatar_url)}</span><span>${esc(b.display_name||'フレンド')}</span><span>${esc(b.updated_at?ago(b.updated_at):'')}</span></div>`).join('')}`:'';
+  $('#offl').innerHTML=off.length?`<h3>オフライン（${off.length}）</h3>${off.map(b=>`<div class="orow"><span class="av" style="background:${avBg(b.user_id)}">${avHTML(b.user_id,b.display_name,b.avatar_url)}</span><span>${esc(b.display_name||'フレンド')}</span><span>${esc(b.updated_at?ago(b.updated_at):'')}${kickBtn(b)}</span></div>`).join('')}`:'';
 }
 
 /* ---------- Supabase ---------- */
@@ -456,7 +466,7 @@ async function afterLogin(){
   if(code){
     const {data,error}=await sb.rpc('join_room',{invite_code:code});
     history.replaceState(null,'',location.pathname);
-    if(error)toast('招待コードが見つかりませんでした');else{LS.set('room',data);toast('ルームに参加しました')}
+    if(error)toast(/cannot join/.test(error.message||'')?'このルームには参加できません':'招待コードが見つかりませんでした');else{LS.set('room',data);toast('ルームに参加しました')}
   }
   await loadRooms();
   await openRoom(LS.get('room'));
@@ -534,6 +544,8 @@ async function refreshHook(){
   const {data,error}=await sb.rpc('room_webhook_enabled',{target:room.id});
   hookOn=!error&&data===true;render();
 }
+function isOwner(){return !!(room&&user&&room.created_by===user.id)}
+function kickBtn(b){return isOwner()&&b.user_id!==user.id?`<button class="kick" type="button" data-kick="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="ルームから外す">外す</button>`:''}
 function renderOwner(){
   const own=!!(room&&user&&room.created_by===user.id);$('#ownerBox').hidden=!own;
   if(own)$('#mAuto').textContent=`全員が抜けたら自動削除：${room.auto_delete===false?'オフ':'オン'}`;
@@ -559,9 +571,33 @@ function openHook(){
   $('#hookModal').hidden=false;$('#hookUrl').focus();
 }
 $('#mHook').addEventListener('click',openHook);
+document.addEventListener('click',async e=>{
+  const k=e.target.closest('[data-kick]');if(!k||!room)return;
+  const nm=k.dataset.name;
+  if(!window.confirm(`${nm} をこのルームから外しますか？\n外した人は、招待リンクを持っていても入り直せなくなります（あとで解除できます）。`))return;
+  const {error}=await sb.rpc('kick_member',{target:room.id,member:k.dataset.kick});
+  if(error){console.error(error);toast('外せませんでした：'+(error.message||''));return}
+  toast(`${nm} を外しました`);fetchList();
+});
+async function openBans(){
+  $('#menu').hidden=true;if(!room)return;
+  $('#banErr').textContent='';$('#banList').innerHTML='<p class="mtx">読み込み中…</p>';$('#banModal').hidden=false;
+  const {data,error}=await sb.rpc('list_bans',{target:room.id});
+  if(error){$('#banList').innerHTML='';$('#banErr').textContent='読み込めませんでした：'+(error.message||'');return}
+  $('#banList').innerHTML=(data||[]).length?data.map(b=>`<div class="banrow"><span>${esc(b.display_name||'名前なし')}<small>${esc(ago(b.banned_at))}</small></span><button class="btn2" type="button" data-unban="${esc(b.user_id)}">解除</button></div>`).join(''):'<p class="mtx">ブロック中の人はいません。</p>';
+}
+$('#mBans').addEventListener('click',openBans);
+$('#banClose').addEventListener('click',()=>$('#banModal').hidden=true);
+$('#banModal').addEventListener('click',async e=>{
+  if(e.target.id==='banModal'){$('#banModal').hidden=true;return}
+  const u=e.target.closest('[data-unban]');if(!u)return;
+  const {error}=await sb.rpc('unban_member',{target:room.id,member:u.dataset.unban});
+  if(error){$('#banErr').textContent='解除できませんでした：'+(error.message||'');return}
+  toast('ブロックを解除しました');openBans();
+});
 $('#hookClose').addEventListener('click',()=>$('#hookModal').hidden=true);
 $('#hookModal').addEventListener('click',e=>{if(e.target.id==='hookModal')$('#hookModal').hidden=true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#hookModal').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#hookModal').hidden=true;$('#banModal').hidden=true}});
 $('#hookSave').addEventListener('click',async()=>{
   const url=$('#hookUrl').value.trim();$('#hookErr').textContent='';
   if(!/^https:\/\/(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/\d+\/[\w-]+$/.test(url)){$('#hookErr').textContent='DiscordのウェブフックURL（https://discord.com/api/webhooks/... ）を貼ってください';return}
@@ -608,7 +644,7 @@ $('#create').addEventListener('click',async()=>{
 $('#join').addEventListener('click',async()=>{
   const code=$('#code').value.trim();$('#joinErr').textContent='';if(!code)return;
   const {data,error}=await sb.rpc('join_room',{invite_code:code});
-  if(error){console.error('join_room',error);$('#joinErr').textContent=/invite/.test(error.message||'')?'招待コードが見つかりませんでした':'参加できませんでした：'+(error.message||'');return}
+  if(error){console.error('join_room',error);$('#joinErr').textContent=/cannot join/.test(error.message||'')?'このルームには参加できません':/invite/.test(error.message||'')?'招待コードが見つかりませんでした':'参加できませんでした：'+(error.message||'');return}
   LS.set('room',data);await loadRooms();await openRoom(data);toast('ルームに参加しました');
 });
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&sb&&room){await checkRoom();if(room)fetchList()}});
