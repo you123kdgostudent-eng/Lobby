@@ -624,7 +624,7 @@ const DEMO=params.has('demo');
 const CFG=window.LOBBY_CONFIG||{};
 const configured=CFG.supabaseUrl&&!/YOUR-PROJECT/.test(CFG.supabaseUrl)&&CFG.supabaseAnonKey&&!/YOUR-/.test(CFG.supabaseAnonKey);
 
-let joinedAt=null,reqs=[],msgs=[],prevReqKeys=null,amAdmin=false,hookOn=false,prevStates=null,lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
+let lastSaveAt=0,joinedAt=null,reqs=[],msgs=[],prevReqKeys=null,amAdmin=false,hookOn=false,prevStates=null,lastErr='',sb=null,user=null,rooms=[],room=null,list=[],live='off',busy=false,filter='all',chan=null,loadedMine=false;
 let gfilter='all';
 const lastGame=LS.get('game')||'VALORANT';
 let me={state:'off',game:lastGame,mode:gameOf(lastGame).modes[0],need:1,hours:2,riot:LS.get('id:'+lastGame)??LS.get('riot')??'',rank:LS.get('rank:'+lastGame)??LS.get('rank')??'',comment:''};
@@ -814,6 +814,8 @@ async function fetchList(){
   const {data,error}=await sb.from('statuses').select('*').eq('room_id',room.id);
   if(error){console.error('statuses',error);live='err';toast('ボードを読み込めませんでした：'+(error.message||''));render();return}
   list=data||[];
+  {const mine=user&&list.find(b=>b.user_id===user.id);
+   if(mine&&loadedMine&&mine.state==='off'&&me.state!=='off'&&ms(mine.updated_at)>lastSaveAt+1000&&!busy){me.state='off';renderSide();toast('ルームの管理者があなたのステータスを消しました')}}
   notifyTransitions();
   fetchReqs();
   if(!list.length){await checkRoom();if(!room)return}
@@ -905,7 +907,7 @@ async function afterLogin(){
 async function save(){
   if(DEMO){list=[myCard(),...list.filter(b=>b.user_id!==(user?.id||'me'))];toast('デモなので保存はされません');render();return}
   if(!sb||!room||busy)return;
-  const p=profile(user),now=Date.now();
+  const p=profile(user),now=Date.now();lastSaveAt=now;
   const row={room_id:room.id,user_id:user.id,display_name:p.name,avatar_url:p.avatar||null,state:me.state,game:(me.game||'なんでも').slice(0,30),mode:me.mode,need:me.need,hours:me.hours,
     riot:me.riot.trim().slice(0,40),rank:me.rank.trim().slice(0,30),comment:me.comment.trim().slice(0,80),
     updated_at:new Date(now).toISOString(),until:new Date(me.state==='off'?now:now+me.hours*36e5).toISOString()};
@@ -1013,7 +1015,7 @@ async function refreshHook(){
   hookOn=!error&&data===true;render();
 }
 function isOwner(){return !!(room&&user&&room.created_by===user.id)}
-function kickBtn(b){return isOwner()&&b.user_id!==user.id?`<button class="kick" type="button" data-kick="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="ルームから外す">外す</button>`:''}
+function kickBtn(b){return isOwner()&&b.user_id!==user.id?`${eff(b)!=='off'?`<button class="kick" type="button" data-clear="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="このステータスを消してオフラインにする">${eff(b)==='lfg'?'募集を消す':'消す'}</button>`:''}<button class="kick" type="button" data-kick="${esc(b.user_id)}" data-name="${esc(b.display_name||'フレンド')}" title="ルームから外す">外す</button>`:''}
 function renderOwner(){
   const own=!!(room&&user&&room.created_by===user.id);$('#ownerBox').hidden=!own;
   if(own){$('#mAuto').textContent=`全員が抜けたら自動削除：${room.auto_delete===false?'オフ':'オン'}`;$('#mChat').textContent=`ルームチャット：${room.chat_enabled===false?'オフ':'オン'}`}
@@ -1040,6 +1042,12 @@ function openHook(){
 }
 $('#mHook').addEventListener('click',openHook);
 document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-clear]');
+  if(c&&room){const nm=c.dataset.name;
+    if(!window.confirm(`${nm} の${c.textContent==='募集を消す'?'募集':'ステータス'}を消しますか？\n${nm} はオフラインに戻ります（ルームからは外れません）。`))return;
+    const {error}=await sb.rpc('clear_status',{target:room.id,member:c.dataset.clear});
+    if(error){toast('消せませんでした：'+(error.message||''));return}
+    toast(`${nm} の${c.textContent==='募集を消す'?'募集':'ステータス'}を消しました`);fetchList();return}
   const k=e.target.closest('[data-kick]');if(!k||!room)return;
   const nm=k.dataset.name;
   if(!window.confirm(`${nm} をこのルームから外しますか？\n外した人は、招待リンクを持っていても入り直せなくなります（あとで解除できます）。`))return;
