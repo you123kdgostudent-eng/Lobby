@@ -540,7 +540,7 @@ html[data-season=summer] .fx i{border-radius:50%;background:#fff6b0;box-shadow:0
 <button class="btn2" id="invite" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="hide-s">招待リンク</span></button>
 </div>
 <div class="me" id="meBox" hidden><button type="button" id="meBtn" aria-haspopup="true" aria-expanded="false"><span class="mav" id="meAv"></span><span class="hide-s" id="meNm" style="font-size:14px;font-weight:500"></span></button>
-<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mChat"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mReport">通報・お問い合わせ</button><a class="mlink" href="terms.html">利用規約・プライバシー</a><button type="button" id="mOut">ログアウト</button></div></div>
+<div class="menu" id="menu" hidden><small id="menuRoom"></small><button type="button" id="mNew">新しいルームを作る / 参加する</button><button type="button" id="mPush"></button><div id="ownerBox" hidden><hr><small>ルームの管理（作った人だけ）</small><button type="button" id="mRename">ルーム名を変更する</button><button type="button" id="mBans">ブロック中の人</button><button type="button" id="mHook">Discord通知を設定する</button><button type="button" id="mRegen">招待リンクを作り直す</button><button type="button" id="mAuto"></button><button type="button" id="mChat"></button><button type="button" id="mDel" class="dng">ルームを削除する</button></div><hr><button type="button" id="mLeave" class="dng">このルームを抜ける</button><hr><button type="button" id="mAdmin" hidden>管理画面</button><button type="button" id="mGuide">使い方</button><button type="button" id="mReport">通報・お問い合わせ</button><a class="mlink" href="terms.html">利用規約・プライバシー</a><button type="button" id="mOut">ログアウト</button></div></div>
 </div>
 </div></header>
 
@@ -1175,6 +1175,18 @@ $('#hookOff').addEventListener('click',async()=>{
   const {error}=await sb.rpc('set_room_webhook',{target:room.id,hook:''});
   if(error){$('#hookErr').textContent='オフにできませんでした：'+(error.message||'');return}
   $('#hookModal').hidden=true;toast('Discord通知をオフにしました');refreshHook();
+});
+$('#mRename').addEventListener('click',async()=>{
+  $('#menu').hidden=true;if(!room||!sb)return;
+  const v=window.prompt('新しいルーム名（40文字まで）',room.name);
+  if(v===null)return;const nm=v.trim().replace(/\s+/g,' ');
+  if(!nm){toast('ルーム名を入力してください');return}
+  if(nm===room.name)return;
+  const {data,error}=await sb.rpc('rename_room',{target:room.id,new_name:nm});
+  if(error){toast('変更できませんでした：'+(error.message||''));return}
+  room.name=data||nm;const r=rooms.find(x=>x.id===room.id);if(r)r.name=room.name;
+  $('#roomSel').innerHTML=rooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');$('#roomSel').value=room.id;
+  $('#menuRoom').textContent=`ルーム：${room.name}`;render();toast(`ルーム名を「${room.name}」に変更しました`);
 });
 $('#mRegen').addEventListener('click',async()=>{
   $('#menu').hidden=true;if(!room)return;
