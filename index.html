@@ -104,7 +104,7 @@ button,input{font:inherit;color:inherit}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .bar .seg{background:var(--s1)}
 .bar .seg button{flex:1 0 auto;padding:0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
 .card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--bd2)}
 .card.lfg{border-color:var(--acb,rgba(255,77,79,.35));background:linear-gradient(180deg,var(--acs,rgba(255,77,79,.06)),transparent 60%),var(--s1)}
@@ -305,6 +305,14 @@ html[data-season^=mono] .modal{background:var(--scrim)}
 .pav img{width:100%;height:100%;object-fit:cover;display:block}
 html[data-season=match] .party .slots .pav{width:22px;height:22px}
 .pavs{display:inline-flex;flex:none}.pavs .pav+.pav{margin-left:-6px}
+.tag.pty{display:inline-flex;align-items:center;gap:5px;padding-left:4px}.pty .pav{width:20px;height:20px;font-size:10px;box-shadow:none}.pty b{color:var(--t2)}
+.jmem{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.jmem .jl{color:var(--t3);font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 4px 0 3px;border-radius:999px;background:var(--s2,#f3f3f6);font-weight:700;font-size:12px}
+.chip .pav{width:22px;height:22px;box-shadow:none}
+.chip button{border:0;background:none;color:var(--t3);cursor:pointer;width:20px;height:20px;border-radius:50%;font-size:13px;line-height:1;padding:0}
+.chip button:hover{background:var(--ac,#ff5a76);color:#fff}
+.jrow{padding:4px 4px 4px 6px!important}
 .pin{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2);font-weight:600}
 .pin b{color:var(--tx)}
 .jleft{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--t3)}
@@ -699,8 +707,8 @@ function cardHTML(b,isPrev){
    <div style="min-width:0"><div class="nm">${esc(nm)}${mine?'<em>あなた</em>':''}</div><div class="st"><span class="dot" style="background:${ST[s][1]}"></span>${ST[s][0]}</div></div>
    <span class="when">${isPrev?'':esc(b.updated_at?ago(b.updated_at):'')}${isPrev?'':kickBtn(b)}</span></div>
    ${s==='lfg'?`<div class="party"><div class="slots">${(()=>{const pm=partyOf(b);return Array.from({length:G.size},(_,i)=>i<pm.length&&i<G.size-need?pavHTML(pm[i]):`<i class="${i<G.size-need?'f':'o'}"></i>`).join('')})()}</div><span><b class="tn">${need}</b> 人募集</span></div>`:''}
-   ${s!=='off'?`<div class="meta"><span class="tag gtag">${esc(gShort(G.name))}</span>${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>${b.comment?`<p class="com">${esc(b.comment)}</p>`:''}`:''}
-   ${!isPrev&&s==='playing'&&b.party_host&&b.party_host!==b.user_id?pinHTML(b):''}${!isPrev&&s==='lfg'?joinHTML(b,mine):''}${!isPrev&&s==='playing'?doneHTML(b):''}
+   ${s!=='off'?`<div class="meta"><span class="tag gtag">${esc(gShort(G.name))}</span>${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${!isPrev&&s==='playing'?ptyOf(b):''}</div>${b.comment?`<p class="com">${esc(b.comment)}</p>`:''}`:''}
+   ${!isPrev&&s==='lfg'?joinHTML(b,mine):''}${!isPrev&&s==='playing'?doneHTML(b):''}
    ${s!=='off'?`<div class="cf"><div class="ttl"><div class="tr"><i style="width:${Math.round(rem/total*100)}%"></i></div><small class="tn">${esc(left(b.until))}</small></div>${b.riot?`<button class="cp" type="button" data-copy="${esc(b.riot)}" title="Riot IDをコピー">${COPY}<span>${esc(b.riot)}</span></button>`:''}</div>`:''}
   </article>`;
 }
@@ -771,7 +779,7 @@ function joinHTML(b,mine){
   if(mine){
     const ok=rs.filter(r=>st(r)==='ok'),pend=rs.filter(r=>st(r)==='pending');
     if(!ok.length&&!pend.length)return `<div class="join"><span class="who">まだ「乗りたい」はありません</span></div>`;
-    return `<div class="jlist">${ok.length?`<div class="jok">✅ <b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とパーティ</div>${leftHTML(ok)}`:''}${pend.map(r=>{const id=esc(r.requester_id),nm=esc(nameOf(r.requester_id));return `<div class="jrow"><span class="av" style="background:${avBg(r.requester_id)}">${avHTML(r.requester_id,nameOf(r.requester_id),(list.find(x=>x.user_id===r.requester_id)||{}).avatar_url)}</span><span class="jn"><b>${nm}</b> が乗りたい</span><button class="jno" type="button" data-decide="${id}" data-ok="0">ごめん</button><button class="jyes" type="button" data-decide="${id}" data-ok="1">OK</button></div>`}).join('')}</div>`;
+    return `<div class="jlist">${ok.length?leftHTML(ok):''}${pend.map(r=>{const id=esc(r.requester_id),nm=esc(nameOf(r.requester_id));return `<div class="jrow"><span class="av" style="background:${avBg(r.requester_id)}">${avHTML(r.requester_id,nameOf(r.requester_id),(list.find(x=>x.user_id===r.requester_id)||{}).avatar_url)}</span><span class="jn"><b>${nm}</b> が乗りたい</span><button class="jno" type="button" data-decide="${id}" data-ok="0">ごめん</button><button class="jyes" type="button" data-decide="${id}" data-ok="1">OK</button></div>`}).join('')}</div>`;
   }
   const my=user&&rs.find(r=>r.requester_id===user.id);
   const btn=!my?`<button class="jbtn" type="button" data-join="${esc(b.user_id)}">乗りたい！</button>`
@@ -785,6 +793,11 @@ function partyOf(b){
   return [{id:b.user_id,name:b.display_name,url:b.avatar_url},...ok.map(r=>{const m=list.find(x=>x.user_id===r.requester_id)||{};return {id:r.requester_id,name:m.display_name||nameOf(r.requester_id),url:m.avatar_url}})];
 }
 function pavHTML(p){return `<span class="pav" title="${esc(p.name||'')}" style="background:${avBg(p.id)}">${avHTML(p.id,p.name,p.url)}</span>`}
+function ptyOf(b){
+  if(!b.party_host||b.party_host===b.user_id)return '';
+  const h=list.find(x=>x.user_id===b.party_host);if(!h)return '';
+  return `<span class="tag pty">${pavHTML({id:h.user_id,name:h.display_name,url:h.avatar_url})}${esc(h.display_name||'フレンド')} のパーティ</span>`;
+}
 function pinHTML(b){
   const h=list.find(x=>x.user_id===b.party_host);if(!h)return '';
   return `<div class="pin">${pavHTML({id:h.user_id,name:h.display_name,url:h.avatar_url})}<span><b>${esc(h.display_name||'フレンド')}</b> のパーティでプレイ中</span></div>`;
@@ -793,10 +806,11 @@ function doneHTML(b){
   const ok=reqs.filter(r=>r.host_id===b.user_id&&r.status==='ok');
   if(!ok.length)return '';
   const mine=user&&b.user_id===user.id;
-  return `<div class="jdone"><span class="jtag">締め切り</span><span class="pavs">${partyOf(b).map(pavHTML).join('')}</span><span><b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とプレイ中</span></div>${mine?leftHTML(ok):''}`;
+  if(mine)return `<div class="jdone"><span class="jtag">締め切り</span></div>${leftHTML(ok)}`.replace('<div class="jdone"><span class="jtag">締め切り</span></div><div class="jmem"><span class="jl">パーティ</span>','<div class="jmem"><span class="jtag">締め切り</span>');
+  return `<div class="jdone"><span class="jtag">締め切り</span><span class="pavs">${partyOf(b).map(pavHTML).join('')}</span><span><b>${ok.map(r=>esc(nameOf(r.requester_id))).join('・')}</b> とプレイ中</span></div>`;
 }
 function leftHTML(ok){
-  return `<div class="jleft"><span>抜けた人がいたら押すと、募集を再開します</span>${ok.map(r=>`<button type="button" class="jno" data-left="${esc(r.requester_id)}">${esc(nameOf(r.requester_id))} が抜けた</button>`).join('')}</div>`;
+  return `<div class="jmem"><span class="jl">パーティ</span>${ok.map(r=>{const m=list.find(x=>x.user_id===r.requester_id)||{},nm=m.display_name||nameOf(r.requester_id);return `<span class="chip">${pavHTML({id:r.requester_id,name:nm,url:m.avatar_url})}${esc(nm)}<button type="button" data-left="${esc(r.requester_id)}" title="${esc(nm)} が抜けた（募集を再開）" aria-label="${esc(nm)} が抜けた">×</button></span>`}).join('')}</div>`;
 }
 async function fetchReqs(){
   if(!sb||!room)return;
