@@ -1009,6 +1009,7 @@ document.addEventListener('click',async e=>{
   if(jn){if(DEMO){reqs.push({host_id:jn.dataset.join,requester_id:'me',created_at:new Date().toISOString()});user=user||{id:'me'};render();toast('乗りたいを送りました');return}
     jn.disabled=true;const {data,error}=await sb.rpc('request_join',{target:room.id,host:jn.dataset.join});
     if(error){jn.disabled=false;toast(/not recruiting/.test(error.message||'')?'この募集はもう終わっています':'送れませんでした：'+(error.message||''));return}
+    if(data&&sb.functions)sb.functions.invoke('discord-dm',{body:{room:room.id,host:jn.dataset.join}}).catch(()=>{});
     toast(data?`${nameOf(jn.dataset.join)} に「乗りたい」を送りました`:'もう送っています');fetchReqs();return}
   const dc=e.target.closest('[data-decide]');
   if(dc){const ok=dc.dataset.ok==='1',rid=dc.dataset.decide,nm=nameOf(rid);
